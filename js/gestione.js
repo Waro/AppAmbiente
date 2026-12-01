@@ -149,7 +149,7 @@ function AttKanban({ L, todos, onSel, sposta }) {
       ${!C.length && html`<div class="kb-vuota">Nessuna attività</div>`}
     </section>`; })}</div>`;
 }
-function AttivitaView({ records, todos, settings, saveRec, removeRec, openRec, wide }) {
+function AttivitaView({ records, todos, settings, saveRec, removeRec, openRec, wide, aff }) {
   const od = useOdSynced();
   const [f, set] = useFiltriAtt();
   const [sel, setSel] = useState(null);
@@ -169,8 +169,10 @@ function AttivitaView({ records, todos, settings, saveRec, removeRec, openRec, w
     <span class="att-n">${L.length} ${L.length === 1 ? 'attività' : 'attività'}</span></div>`;
   const elenco = html`<div class="content att-view"><${Suggerimento} id="attivita" />${testa}<${FiltriAtt} f=${f} set=${set} kanban=${kanban} />
     ${kanban ? html`<${AttKanban} L=${L} todos=${todos} onSel=${setSel} sposta=${sposta} />` : html`<${AttTabella} L=${L} od=${od} sel=${sel} onSel=${setSel} todos=${todos} />`}</div>`;
-  return html`${!kanban && wide ? html`<div class="split-body att-split"><div class="split-list">${elenco}</div>
-      <div class="split-detail">${det || html`<div class="split-empty"><b>Nessuna attività selezionata</b>Cliccane una nella tabella: qui vedi cosa è stato raccolto in campo, senza generare il report.</div>`}</div></div>`
+  // il dettaglio affiancato (tabella e, dalla v66, Kanban); senza pannello o su telefono resta il foglio dal basso
+  const vuoto = html`<div class="split-empty"><b>Nessuna attività selezionata</b>${kanban ? 'Cliccane una nel Kanban: qui vedi cosa è stato raccolto in campo e i ToDo da spuntare prima di spostarla.'
+    : 'Cliccane una nella tabella: qui vedi cosa è stato raccolto in campo, senza generare il report.'}</div>`;
+  return html`${wide && aff && aff.scelta === 'dett' ? html`<${AffSplit} sez="attivita" aff=${aff} main=${elenco} pane=${det || vuoto} />`
     : html`${elenco}${cur && html`<div class="sheet-ov" onClick=${e => e.target === e.currentTarget && setSel(null)}><div class="sheet att-sheet" role="dialog" aria-label="Attività">
         <div class="sheet-grab"></div><div class="sheet-nav"><button class="btn link" onClick=${() => setSel(null)}>Chiudi</button><b>Attività</b><span></span></div>
         <div class="sheet-body">${det}</div></div></div>`}`}

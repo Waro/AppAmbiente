@@ -3,6 +3,13 @@
    Testi generici, senza dati reali: il file è pubblico. */
 
 const NOVITA = [
+  { v: 66, data: '2026-12-01', tipo: 'minore', titolo: 'Due pannelli affiancati su tablet e PC',
+    voci: [
+      'Da 1000 px (tablet in orizzontale e PC) puoi tenere due sezioni affiancate: in alto a destra la pillola «Affianca» dice che cosa mettere di fianco.',
+      'In Programmazione affianchi i ToDo: programmi a sinistra e spunti o aggiungi quello che c’è da fare a destra, senza cambiare schermata.',
+      'In Attività il dettaglio resta affiancato anche nel Kanban: clicchi una card e vedi subito che cosa è stato raccolto in campo e i ToDo da spuntare prima di spostarla.',
+      'La linea tra i due pannelli si trascina per cambiare la larghezza, con i fermi al 30, 40 e 50 %; un doppio clic la riporta com’era. La scelta e la larghezza restano per ogni sezione.',
+      'Sul telefono e sul tablet in verticale non cambia nulla: le schermate restano una alla volta.' ] },
   { v: 65, data: '2026-11-25', tipo: 'minore', titolo: 'Verbale HSE: «Approvato da» in copertina',
     voci: [
       'Nel Verbale HSE, in Anagrafica → Dati del report, c’è il campo «Approvato da»: finisce nella copertina del Word, sotto «Verificato da».',

@@ -1062,9 +1062,27 @@ img.logo { background: none; object-fit: cover; }
 
 /* elenco unico: tabella con dettaglio affiancato, oppure Kanban a tutta larghezza */
 .frame.wide > .shell:not(.split) > .content.att-view { max-width: none; }
-.att-split .split-list { width: auto; flex: 1 1 auto; min-width: 0; }
-.att-split .split-detail { flex: 0 0 clamp(380px, 34vw, 520px); border-left: .5px solid var(--sep); }
-.att-split .split-list .content { padding-bottom: var(--sp-6); }
+
+/* ---------------- Split View: secondo pannello affiancato (v66) ---------------- */
+.aff-split .split-list { width: auto; flex: 1 1 auto; min-width: 0; border-right: 0; }
+.aff-split .split-list .content { padding-bottom: var(--sp-6); }
+/* Un solo meccanismo per tutte le sezioni: pannello a destra con larghezza trascinabile (fermi al 30, 40 e 50 %),
+   scelto nella pillola «Affianca» della barra in alto e ricordato per sezione. */
+.aff-split .split-detail { flex: 0 0 var(--aff-w, 36%); min-width: 0; border-left: .5px solid var(--sep); }
+.aff-split .split-detail .content { padding-bottom: var(--sp-6); }
+.aff-grip { flex: 0 0 var(--sp-6); align-self: stretch; border: 0; padding: 0; background: var(--bg); display: grid; place-items: center; cursor: col-resize; touch-action: none; }
+.aff-grip i { width: 4px; height: 48px; border-radius: var(--r-pill); background: var(--chev); transition: background var(--dur-fast) var(--ease-out); }
+.aff-grip:hover i, .aff-grip:focus-visible i { background: var(--blue); }
+.aff-grip:focus-visible { outline: none; }
+.aff-sel select { max-width: 190px; }
+/* intestazione del pannello: la barra blu dice qual è il pannello a fuoco (un solo colore d'azione per schermata) */
+.aff-h { display: flex; align-items: flex-end; gap: var(--sp-2); padding: 0 0 var(--sp-2); margin: 0 0 var(--gap); border-bottom: 2px solid transparent; }
+.aff-h .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.aff-h .sec-h { margin: 0; }
+.aff-h b { font-size: var(--fs-xl); font-weight: 600; margin-top: 2px; }
+.aff-h small { font-size: var(--fs-md); color: var(--muted); }
+.aff-col:focus-within .aff-h { border-bottom-color: var(--blue); }
+@media (prefers-reduced-motion: reduce) { .aff-grip i { transition: none; } }
 .att-top { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
 .att-vista { width: auto; flex: 0 0 auto; }
 .att-vista button { padding: var(--sp-1) var(--sp-4); }

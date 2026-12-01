@@ -177,6 +177,10 @@ Nuova attività HSE: Nuova attività → *Verbale HSE* (codice `VS-AAAA-NNN`). D
 - **ToDo predefiniti** (Impostazioni → ToDo predefiniti): per ogni tipo di attività e stato, i ToDo da aggiungere da soli.
 - **Programmazione → Tabella** (da PC): quattro settimane modificabili sul posto, con Duplica.
 
+## Due pannelli affiancati (v66)
+
+Da 1000 px (tablet in orizzontale e PC) la pillola **Affianca**, in alto a destra, tiene due sezioni una di fianco all'altra: in Programmazione i **ToDo**, in Attività il **dettaglio** (anche nel Kanban). La linea tra i due pannelli si trascina (fermi al 30, 40 e 50 %, doppio clic per tornare com'era); scelta e larghezza restano per ogni sezione. Sotto i 1000 px le schermate restano una alla volta.
+
 ## Programmazione
 
 Ogni attività ha **data, ora di inizio, durata prevista e stato** (campi accanto alla Data; nel radon per ciascun momento).
