@@ -14,21 +14,20 @@ function HsList({ records, open, create, activeId, acts }) {
   const od = useOdSynced();
   const [f, setF] = useState('tutti');
   const all = records.filter(r => r.type === 'hs');
-  const list = all.filter(r => f === 'tutti' || r.formato === f).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
-  const groups = {};
-  list.forEach(r => { const c = r.cliente || 'Senza committente', s = placeLabel(r); ((groups[c] = groups[c] || {})[s] = groups[c][s] || []).push(r); });
+  const [ord, setOrd] = useOrdine('hs');
+  const list = all.filter(r => f === 'tutti' || r.formato === f);
+  const card = r => { const cr = hsCriticita(r).filter(x => x.p === 1).length; return html`<button class=${'rcard' + (activeId === r.id ? ' on' : '') + odCls(od, r) + selCls(r)} key=${r.id} ...${selRow(r, () => open(r.id))}>${selCk(r)}
+    <div class="r1"><span class="id">${r.codice}</span>${!r.daScegliere && html`<span class=${'badge ' + (r.formato === 'sintetico' ? 'b-f2' : 'b-f1')}>${HS_FMT[r.formato]}</span>`}<span class="dt">${fmtD(r.data)}</span></div>
+    ${(r.sito || r.commessa) && html`<div class="ttl">${[r.commessa, r.sito].filter(Boolean).join(' · ')}</div>`}
+    <div class="sum">${r.tecnico ? r.tecnico + ' · ' : ''}${hsProgress(r)} · ${(r.foto || []).length} foto</div>
+    ${cr > 0 && html`<div class="due late">${cr} ${cr === 1 ? 'criticità' : 'criticità'} ${r.formato === 'sintetico' ? 'di gravità alta' : 'con priorità 1'}</div>`}
+    <${OdBadge} map=${od} r=${r} /></button>`; };
   return html`<div class="content">
     <${LargeTitle} top eye="HSE" title="Sopralluoghi" sub=${`${all.length} ${all.length === 1 ? 'sopralluogo' : 'sopralluoghi'}`} acts=${acts} />
     <div class="pills">${[['tutti', 'Tutti'], ['esteso', 'Esteso'], ['sintetico', 'Sintetico']].map(([k, l]) => html`<button class=${'pill' + (f === k ? ' on' : '')} onClick=${() => setF(k)}>${l}<span class="n">${all.filter(r => k === 'tutti' || r.formato === k).length}</span></button>`)}</div>
+    <${OrdineSeg} ord=${ord} set=${setOrd} />
     ${!list.length && html`<div class="empty"><b>Nessun sopralluogo HSE</b>Tocca + e scegli Sopralluogo HSE.</div>`}
-    ${Object.entries(groups).map(([c, sites]) => html`<div key=${c}><div class="grp-client">${c}</div>
-      ${Object.entries(sites).map(([s, rs]) => html`<div key=${s}><div class="grp-site">${s}<span class="count">${rs.length}</span></div><div class="list">
-        ${rs.map(r => { const cr = hsCriticita(r).filter(x => x.p === 1).length; return html`<button class=${'rcard' + (activeId === r.id ? ' on' : '') + odCls(od, r) + selCls(r)} key=${r.id} ...${selRow(r, () => open(r.id))}>${selCk(r)}
-          <div class="r1"><span class="id">${r.codice}</span>${!r.daScegliere && html`<span class=${'badge ' + (r.formato === 'sintetico' ? 'b-f2' : 'b-f1')}>${HS_FMT[r.formato]}</span>`}<span class="dt">${fmtD(r.data)}</span></div>
-          ${(r.sito || r.commessa) && html`<div class="ttl">${[r.commessa, r.sito].filter(Boolean).join(' · ')}</div>`}
-          <div class="sum">${r.tecnico ? r.tecnico + ' · ' : ''}${hsProgress(r)} · ${(r.foto || []).length} foto</div>
-          ${cr > 0 && html`<div class="due late">${cr} ${cr === 1 ? 'criticità' : 'criticità'} ${r.formato === 'sintetico' ? 'di gravità alta' : 'con priorità 1'}</div>`}
-          <${OdBadge} map=${od} r=${r} /></button>`; })}</div></div>`)}</div>`)}
+    <${ElencoRec} list=${list} ord=${ord} card=${card} />
   </div>`;
 }
 

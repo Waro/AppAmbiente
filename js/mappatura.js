@@ -33,10 +33,9 @@ const allCampMap = r => MAP_MATS.flatMap(m => (r.campioni[m.k] || []).map(c => (
 /* ---------------- elenco ---------------- */
 function MappaturaList({ records, open, create, activeId, acts }) {
   const od = useOdSynced();
+  const [ord, setOrd] = useOrdine('mappatura');
   const all = records.filter(r => r.type === 'mappatura');
-  const list = all.slice().sort((a, b) => (b.data || '').localeCompare(a.data || ''));
-  const groups = {};
-  list.forEach(r => { const c = r.cliente || 'Senza cliente', s = placeLabel(r); ((groups[c] = groups[c] || {})[s] = groups[c][s] || []).push(r); });
+  const list = all;
   const card = r => {
     const cs = allCampMap(r);
     const byM = MAP_MATS.filter(m => (r.campioni[m.k] || []).length).map(m => (r.campioni[m.k] || []).length + ' ' + m.l).join(', ');
@@ -53,9 +52,9 @@ function MappaturaList({ records, open, create, activeId, acts }) {
   };
   return html`<div class="content">
     <${LargeTitle} top eye="MCA e FAV" title="Mappature" sub=${`${all.length} ${all.length === 1 ? 'censimento' : 'censimenti'}`} acts=${acts} />
+    <${OrdineSeg} ord=${ord} set=${setOrd} />
     ${!list.length && html`<div class="empty"><b>Nessuna mappatura</b>Tocca + per iniziare un censimento o campionamento MCA/FAV.</div>`}
-    ${Object.entries(groups).map(([c, sites]) => html`<div key=${c}><div class="grp-client">${c}</div>
-      ${Object.entries(sites).map(([s, rs]) => html`<div key=${s}><div class="grp-site">${s}<span class="count">${rs.length}</span></div><div class="list">${rs.map(card)}</div></div>`)}</div>`)}
+    <${ElencoRec} list=${list} ord=${ord} card=${card} />
   </div>`;
 }
 

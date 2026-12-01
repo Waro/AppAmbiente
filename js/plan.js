@@ -181,7 +181,7 @@ function pianoDaNome(nome, noti = []) {
 // plan: { id, nome, piano, blobId, annot, mergedBlobId }
 // labels: [{ ref, text, color, piano }] disponibili (campioni o punti R); altrove: etichette già posizionate su altre planimetrie
 // Nel vassoio: prima le etichette dello stesso piano della planimetria, poi «Altri campioni» (piano diverso o vuoto).
-function PlanViewer({ plan, labels, altrove, pre, onChange, onClose }) {
+function PlanViewer({ plan, labels, altrove, pre, onChange, onClose, inPane }) {
   useBackClose(() => close());
   const [doc, setDoc] = useState(null);
   const [err, setErr] = useState(null);
@@ -232,6 +232,19 @@ function PlanViewer({ plan, labels, altrove, pre, onChange, onClose }) {
   // pagina nuova: adatta alla larghezza
   useEffect(() => { view.current = { ...view.current, z: 1, tx: 10, ty: 10, ready: false }; setRz(1); setEdit(null); }, [pageN]);
 
+  // il contenitore cambia larghezza (pannello trascinato, tablet ruotato): la pagina si riadatta
+  const [larg, setLarg] = useState(0);
+  useEffect(() => {
+    const el = wrap.current; if (!el || typeof ResizeObserver === 'undefined') return;
+    let t = null, w0 = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth; if (Math.abs(w - w0) < 8) return;
+      w0 = w; clearTimeout(t); t = setTimeout(() => { view.current.ready = false; setLarg(w); }, 120);
+    });
+    ro.observe(el);
+    return () => { clearTimeout(t); ro.disconnect(); };
+  }, []);
+
   // rendering della pagina al livello di zoom rz (nitida anche ingrandita)
   useEffect(() => {
     if (!doc) return; let dead = false, task;
@@ -259,7 +272,7 @@ function PlanViewer({ plan, labels, altrove, pre, onChange, onClose }) {
       applyView(); paint(); setDims(nd);
     })();
     return () => { dead = true; if (task) task.cancel(); };
-  }, [doc, pageN, rz]);
+  }, [doc, pageN, rz, larg]);
   useEffect(applyView, [dims]);
 
   // ridisegno delle annotazioni
@@ -478,7 +491,7 @@ function PlanViewer({ plan, labels, altrove, pre, onChange, onClose }) {
   const isText = tool === 'text';
   const nPages = doc ? doc.numPages : 0;
   const d = dims;
-  return html`<div class="planwrap" role="dialog" aria-label=${'Planimetria ' + plan.nome}>
+  return html`<div class=${'planwrap' + (inPane ? ' in-pane' : '')} role=${inPane ? null : 'dialog'} aria-label=${'Planimetria ' + plan.nome}>
     <div class="plan-top">
       <button class="btn sm" onClick=${() => history.back()} disabled=${saving}>${saving ? html`<div class="spin" />` : 'Fine'}</button>
       <b class="tb-grow"><div>${plan.nome}</div></b>
@@ -580,9 +593,11 @@ async function importPlanimetrie(list, existing = []) {
 /* ---------------- sezione nelle schede ---------------- */
 function PlanList({ items = [], labels, onUpdate, onAdd, onRemove, apri }) {
   const inp = useRef(); const [open, setOpen] = useState(null);
+  const pa = usePlanAff(); // Split screen acceso: la pianta si apre nel pannello di fianco (v67)
   // apertura chiesta da fuori (tasto Planimetria): la pianta del piano indicato, altrimenti la prima
   const [pre, setPre] = useState(null); // etichetta da posizionare subito (dopo la foto del campione)
-  useEffect(() => { if (apri && Date.now() - apri.n < 2000 && items.length) { const pn = apri.piano && pianoNorm(apri.piano); setPre(apri.ref || null); setOpen((items.find(p => pn && pianoNorm(p.piano) === pn) || items[0]).id); } }, [apri && apri.n]);
+  const mostra = (id, ref) => { setPre(ref || null); if (pa.on) pa.apri(id); else setOpen(id); };
+  useEffect(() => { if (apri && Date.now() - apri.n < 2000 && items.length) { const pn = apri.piano && pianoNorm(apri.piano); mostra((items.find(p => pn && pianoNorm(p.piano) === pn) || items[0]).id, apri.ref); } }, [apri && apri.n]);
   const noti = [...new Set([...(labels || []).map(l => l.piano).filter(Boolean), ...PIANI_COMUNI])];
   const pick = async e => {
     for (const f of [...e.target.files]) {
@@ -595,7 +610,11 @@ function PlanList({ items = [], labels, onUpdate, onAdd, onRemove, apri }) {
   };
   const cur = open && items.find(p => p.id === open);
   const refsOf = p => Object.values(p.annot || {}).flatMap(a => (a.labels || []).map(l => l.ref));
-  const altrove = cur ? new Set(items.filter(p => p.id !== cur.id).flatMap(refsOf)) : null;
+  const altroveDi = x => x ? new Set(items.filter(p => p.id !== x.id).flatMap(refsOf)) : null;
+  const altrove = altroveDi(cur);
+  // quello che serve al pannello per disegnare la pianta: etichette, pianta aperta e salvataggio
+  const inPane = pa.on && items.find(p => p.id === pa.planId);
+  PlanAff.pubblica(inPane ? { plan: inPane, labels, altrove: altroveDi(inPane), pre, onChange: patch => onUpdate(inPane.id, patch), onPre: () => setPre(null) } : null);
   return html`<div class="stack">
     <${Suggerimento} id="planimetrie" />
     ${items.map(p => {
@@ -604,10 +623,10 @@ function PlanList({ items = [], labels, onUpdate, onAdd, onRemove, apri }) {
       return html`<div class="row" key=${p.id} style="align-items:flex-start">
         <span class="sq plain" style="margin-top:var(--sp-1)"><${Icon} n="file" s=${18} /></span>
         <div class="tb-grow" style="min-width:0">
-          <button style="background:none;border:0;text-align:left;padding:0;width:100%" onClick=${() => setOpen(p.id)}>
+          <button style="background:none;border:0;text-align:left;padding:0;width:100%" aria-current=${pa.on && pa.planId === p.id ? 'true' : null} onClick=${() => mostra(p.id)}>
             <div style="font-size:var(--fs-md);font-weight:600">${p.nome}${p.origine === 'storica' && html` <span class="badge st-nv" title="Segni e ubicazioni dal documento precedente: sono di riferimento">Storica</span>`}</div>
             ${p.didascalia && html`<div class="lock" style="white-space:pre-line">${p.didascalia}</div>`}
-            <div class="lock">${ns || nl ? `${ns} tratti · ${nl} etichette${p.mergedBlobId ? ' · PDF annotato pronto' : ''}` : 'Tocca per aprire e annotare'}</div></button>
+            <div class="lock">${pa.on && pa.planId === p.id ? 'Aperta nel pannello di fianco' : ns || nl ? `${ns} tratti · ${nl} etichette${p.mergedBlobId ? ' · PDF annotato pronto' : ''}` : 'Tocca per aprire e annotare'}</div></button>
           <label class="fld mt-2"><span>Piano</span><input list="dl-piani-pl" placeholder=" " aria-label=${'Piano di ' + p.nome} defaultValue=${p.piano || ''}
             onChange=${e => onUpdate(p.id, { piano: e.target.value.trim() })} onKeyDown=${e => { if (e.key === 'Enter') e.target.blur(); }} /></label></div>
         <button class="x" aria-label=${'Rimuovi ' + p.nome} onClick=${() => { if (confirm('Rimuovere ' + p.nome + ' e le sue annotazioni?')) onRemove(p); }}>×</button></div>`;

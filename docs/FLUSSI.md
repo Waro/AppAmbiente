@@ -231,6 +231,13 @@ flowchart LR
 3. `AffSplit` disegna contenuto, maniglia e pannello; la maniglia scrive `--aff-w` sul contenitore (fermi al 30, 40 e 50 %).
 4. Senza pannello scelto, e sotto i 1000 px, resta solo il contenuto: sul telefono e sul tablet in verticale le schermate restano una alla volta e il dettaglio delle Attività torna nel foglio dal basso.
 
+## 8d. Split screen dell'attività (v67)
+
+1. L'attività aperta ha almeno una planimetria: nella barra in alto compare il pulsante dello split screen (solo da 1000 px).
+2. Acceso, `PlanAff.on` nasconde il menu laterale e l'elenco (`.frame.solo-scheda`): restano la scheda e il pannello della pianta, con la maniglia in mezzo.
+3. La scheda pubblica in `PlanAff` la pianta scelta, le etichette e il salvataggio; `PlanPane` disegna `PlanViewer` con `inPane`. Le annotazioni si salvano come sempre, alla chiusura della pianta.
+4. Cambiando attività o spegnendo il pulsante, lo split screen si chiude e tornano menu ed elenco.
+
 ## 9. Aggiornamento dell'app
 
 ```mermaid

@@ -3,6 +3,12 @@
    Testi generici, senza dati reali: il file è pubblico. */
 
 const NOVITA = [
+  { v: 67, data: '2026-12-01', tipo: 'minore', titolo: 'Split screen con la planimetria, elenchi da ordinare',
+    voci: [
+      'Nelle attività con planimetrie, su tablet in orizzontale e PC, il tasto con i due pannelli in alto a destra apre lo split screen: menu ed elenco si chiudono e restano la scheda a sinistra e la pianta a destra.',
+      'Con lo split screen acceso la planimetria si apre nel pannello invece che a tutto schermo: scrivi sulla pianta mentre compili la scheda, e la pianta si riadatta quando sposti la linea in mezzo.',
+      'Il tasto «Fine» del visore chiude la pianta e lascia aperto lo split screen; lo stesso tasto in alto a destra lo spegne e riporta menu ed elenco.',
+      'Negli elenchi delle attività c’è il selettore Data · Cliente · Commessa: per data i più recenti in cima, per cliente restano i gruppi di prima (cliente e immobile), per commessa il numero più alto in cima. La scelta resta per ogni elenco.' ] },
   { v: 66, data: '2026-12-01', tipo: 'minore', titolo: 'Due pannelli affiancati su tablet e PC',
     voci: [
       'Da 1000 px (tablet in orizzontale e PC) puoi tenere due sezioni affiancate: in alto a destra il tasto con i due pannelli le accosta, e lo stesso tasto le separa.',

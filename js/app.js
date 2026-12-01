@@ -163,6 +163,8 @@ function App() {
   const unreadErr = notifs.filter(n => !n.read && n.level === 'err').length;
   const [navMin, toggleNav] = useNavMin();
   const aff = useAffianca(route.v); // Split View: scelta e larghezza del pannello affiancato (v66)
+  const affPlan = useAffianca('planimetria'); // Split screen dell'attività: scheda e pianta (v67)
+  const planAff = usePlanAff();
   useSel(); // la selezione di più attività ridisegna elenchi e «Da completare»
   const od = useOdSynced();
   const [lastBackup, setLastBackup] = useState(null);
@@ -281,6 +283,8 @@ function App() {
   useEffect(() => Sel.stop(), [route.v]);
   // l’attività aperta non viene sovrascritta dalla sincronizzazione
   useEffect(() => { Sync.busy = route.id || null; }, [route.id]);
+  // cambiando attività lo Split screen della planimetria riparte spento
+  useEffect(() => { PlanAff.accendi(false); }, [route.id, route.v]);
   // uscendo da un record nuovo rimasto vuoto, lo scarto
   useEffect(() => {
     if (route.v === 'dda' || route.v === 'mappatura' || route.v === 'radon' || route.v === 'ra' || route.v === 'hs' || route.v === 'vs' || route.v === 'firme' || route.v === 'aria' || route.v === 'cli') return;
@@ -335,10 +339,15 @@ function App() {
   const plus = (fn, label) => html`<button class="btn-icon pri" aria-label=${label} onClick=${fn}><${Icon} n="plus" s=${22} w=${2.4} /></button>`;
   const listActs = (fn, label) => html`${!Sel.active && html`<span class="sel-pc"><${SelBtn} /></span>`}${plus(fn, label)}${bell}`;
 
-  const split = (list, detail, emptyTxt) => wide ? html`<div class="split-body">
-      <div class="split-list">${list}</div>
-      <div class="split-detail">${detail || html`<div class="split-empty"><b>${emptyTxt[0]}</b>${emptyTxt[1]}</div>`}</div></div>` : list;
   const dRec = wide && route.id && allRecs.find(x => x.id === route.id);
+  // Split screen (v67): attività con planimetrie; il menu e l'elenco si chiudono, restano scheda e pianta
+  const conPlan = !!(dRec && (dRec.planimetrie || []).length);
+  const splitPlan = wide && planAff.on && conPlan;
+  const split = (list, detail, emptyTxt) => !wide ? list
+    : splitPlan ? html`<${AffSplit} sez="planimetria" aff=${affPlan} forza main=${detail} pane=${html`<${PlanPane} />`} />`
+    : html`<div class="split-body">
+      <div class="split-list">${list}</div>
+      <div class="split-detail">${detail || html`<div class="split-empty"><b>${emptyTxt[0]}</b>${emptyTxt[1]}</div>`}</div></div>`;
   const formProps = r => ({ key: r.id, rec: r, records, settings, onDelete: delRec, onSettings: () => go({ v: 'settings' }), header, embedded: wide, onClose: wide ? () => select(null) : null });
 
   let body, wideCreate = null;
@@ -440,11 +449,12 @@ function App() {
   const aperte = t => records.filter(r => r.type === t && attAperta(r, od)).length;
   const counts = { att: records.filter(r => AVANZ_TIPI.includes(r.type) && !r._new && avanzDi(r) === 'da_revisionare').length,
     todo: todos.filter(t => todoAperto(t) && t.data && t.data <= today()).length, dda: aperte('dda'), mappatura: aperte('mappatura'), cli: clienti.length, ra: aperte('ra'), hs: aperte('hs'), vs: aperte('vs'), firme: aperte('firme'), aria: aperte('aria'), radon: aperte('radon') };
-  return html`<div class=${'frame' + (wide ? ' wide' : '')}>
-    ${wide && html`<${SideNav} route=${route} go=${go} counts=${counts} settings=${settings} min=${navMin} toggle=${toggleNav} unreadErr=${unreadErr} />`}
+  return html`<div class=${'frame' + (wide ? ' wide' : '') + (splitPlan ? ' solo-scheda' : '')}>
+    ${wide && !splitPlan && html`<${SideNav} route=${route} go=${go} counts=${counts} settings=${settings} min=${navMin} toggle=${toggleNav} unreadErr=${unreadErr} />`}
     <div class=${'shell' + (splitActive ? ' split' : '') + (!wide && isTop ? ' has-tabs' : '') + (Sel.active ? ' sel-on' : '')}>
     ${wide && html`<header class="wbar"><div class="tb-grow">${route.v === 'home' && html`<div class="lt-eye">${new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</div>`}<h1>${ROUTE_TITLE[route.v] || 'Nembo'}</h1></div>
       ${AFF_OPZ[route.v] && html`<${AffBtn} sez=${route.v} scelta=${aff.scelta} setScelta=${aff.setScelta} />`}
+      ${conPlan && html`<${PlanAffBtn} on=${planAff.on} set=${v => PlanAff.accendi(v)} />`}
       ${DETAIL_OF[route.v] && route.v !== 'cliList' && !Sel.active && html`<span class="sel-pc"><${SelBtn} /></span>`}
       ${route.v !== 'cerca' && html`<button class="btn-icon" aria-label="Cerca" title="Cerca" onClick=${() => go({ v: 'cerca' })}><${Icon} n="search" s=${20} /></button>`}${wideCreate && plus(wideCreate, 'Nuova')}${route.v === 'home' ? syncBtn : bell}</header>`}
     ${!wide && !isTop && html`<header class="navbar">
