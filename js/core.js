@@ -8,7 +8,7 @@ if (window.top !== window.self) {
   try { window.top.location.replace(window.self.location.href); } catch (e) { /* riquadro isolato: la pagina resta vuota */ }
   throw new Error('Nembo aperto dentro un riquadro');
 }
-const APP_VERSION = 'nembo-v67';
+const APP_VERSION = 'nembo-v68';
 
 /* ---------------- aspetto: stile ("essenziale" o "originale") × modo ("auto", "chiaro" o "scuro") ----------------
    Scelta personale, salvata solo su questo dispositivo. Applicata subito, prima del disegno.
@@ -452,6 +452,7 @@ function OrdineSeg({ ord, set }) {
     ${ORDINI.map(([k, l]) => html`<button key=${k} role="tab" aria-selected=${ord === k} class=${ord === k ? 'on' : ''} onClick=${() => set(k)}>${l}</button>`)}</div>`;
 }
 /* Dalla lista alla struttura che gli elenchi disegnano: [{ c (cliente), siti: [{ s (immobile), rs }] }].
+   Ogni immobile è una card, con il suo nome dentro (`list-h`) e le attività come righe.
    Per data e per commessa è un elenco solo, senza intestazioni; per cliente restano cliente e immobile. */
 function raggruppaRec(list, ord, conSito = true) {
   const perData = (a, b) => (b.data || '').localeCompare(a.data || '');
@@ -469,11 +470,11 @@ function raggruppaRec(list, ord, conSito = true) {
 }
 // un elenco raggruppato: le intestazioni compaiono solo quando servono (ordine per cliente)
 function ElencoRec({ list, ord, card, conSito = true }) {
-  return raggruppaRec(list, ord, conSito).map(({ c, siti }) => html`<div key=${c || 'tutti'}>
+  return raggruppaRec(list, ord, conSito).map(({ c, siti }) => html`<div class="elenco-rec" key=${c || 'tutti'}>
     ${c && html`<div class="grp-client">${c}</div>`}
-    ${siti.map(({ s, rs }) => html`<div key=${s || 'tutti'}>
-      ${s && html`<div class="grp-site">${s}<span class="count">${rs.length}</span></div>`}
-      <div class="list">${rs.map(card)}</div></div>`)}</div>`);
+    ${siti.map(({ s, rs }) => html`<div class="list" key=${s || 'tutti'}>
+      ${s && html`<div class="list-h"><b>${s}</b><span>${rs.length}</span></div>`}
+      ${rs.map(card)}</div>`)}</div>`);
 }
 
 const P = {

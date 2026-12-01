@@ -3,6 +3,10 @@
    Testi generici, senza dati reali: il file è pubblico. */
 
 const NOVITA = [
+  { v: 68, data: '2026-12-01', tipo: 'minore', titolo: 'Elenchi: il nome dell’immobile dentro la card',
+    voci: [
+      'Negli elenchi ordinati per cliente il nome dell’immobile non sta più sopra la card ma dentro, in cima, con il numero delle attività: è lui l’inizio del blocco, e le attività sono le sue righe.',
+      'Scorrendo un elenco lungo si distingue prima dove finisce un immobile e dove ne comincia un altro, e ci stanno più attività nella stessa schermata.' ] },
   { v: 67, data: '2026-12-01', tipo: 'minore', titolo: 'Split screen con la planimetria, elenchi da ordinare',
     voci: [
       'Nelle attività con planimetrie, su tablet in orizzontale e PC, il tasto con i due pannelli in alto a destra apre lo split screen: menu ed elenco si chiudono e restano la scheda a sinistra e la pianta a destra.',

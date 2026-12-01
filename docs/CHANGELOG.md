@@ -4,6 +4,12 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Nem
 
 ## [Non rilasciato]
 
+## [nembo-v68] — 2026-12-01
+
+### Modificato
+- **Elenchi delle attività** (`ElencoRec` in `js/core.js`): con l'ordine per cliente il nome dell'immobile passa da `.grp-site` sopra la card a `.list-h` dentro la card (il componente «Elenco con titolo» della v56), con il numero delle attività; le card dei gruppi prendono `--gap` di respiro (`.elenco-rec .list`). Una card per immobile, non una per attività: le righe e i loro filetti non cambiano.
+
+
 ## [nembo-v67] — 2026-12-01
 
 ### Aggiunto
