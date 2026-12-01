@@ -8,7 +8,7 @@ if (window.top !== window.self) {
   try { window.top.location.replace(window.self.location.href); } catch (e) { /* riquadro isolato: la pagina resta vuota */ }
   throw new Error('Nembo aperto dentro un riquadro');
 }
-const APP_VERSION = 'nembo-v66';
+const APP_VERSION = 'nembo-v67';
 
 /* ---------------- aspetto: stile ("essenziale" o "originale") × modo ("auto", "chiaro" o "scuro") ----------------
    Scelta personale, salvata solo su questo dispositivo. Applicata subito, prima del disegno.
@@ -438,6 +438,44 @@ function Toast() {
 }
 
 /* ---------------- icone ---------------- */
+/* ---------------- Ordine degli elenchi (v67) ----------------
+   L'utente sceglie come ordinare le attività: per data (le più recenti in cima), per cliente
+   (raggruppate come prima, cliente e immobile) o per numero di commessa. La scelta resta per elenco. */
+const ORDINI = [['data', 'Data'], ['cliente', 'Cliente'], ['commessa', 'Commessa']];
+function useOrdine(elenco) {
+  const k = 'nembo_ord_' + elenco;
+  const [o, setO] = useState(() => { try { return localStorage.getItem(k) || 'data'; } catch (e) { return 'data'; } });
+  return [o, v => { try { localStorage.setItem(k, v); } catch (e) {} setO(v); }];
+}
+function OrdineSeg({ ord, set }) {
+  return html`<div class="seg mb-2" role="tablist" aria-label="Ordina le attività">
+    ${ORDINI.map(([k, l]) => html`<button key=${k} role="tab" aria-selected=${ord === k} class=${ord === k ? 'on' : ''} onClick=${() => set(k)}>${l}</button>`)}</div>`;
+}
+/* Dalla lista alla struttura che gli elenchi disegnano: [{ c (cliente), siti: [{ s (immobile), rs }] }].
+   Per data e per commessa è un elenco solo, senza intestazioni; per cliente restano cliente e immobile. */
+function raggruppaRec(list, ord, conSito = true) {
+  const perData = (a, b) => (b.data || '').localeCompare(a.data || '');
+  if (ord === 'commessa') {
+    const rs = list.slice().sort((a, b) => String(b.commessa || '').localeCompare(String(a.commessa || ''), 'it', { numeric: true }) || perData(a, b));
+    return [{ c: '', siti: [{ s: '', rs }] }];
+  }
+  if (ord !== 'cliente') return [{ c: '', siti: [{ s: '', rs: list.slice().sort(perData) }] }];
+  const g = {};
+  list.slice().sort(perData).forEach(r => {
+    const c = r.cliente || 'Senza cliente', s = conSito ? placeLabel(r) : '';
+    ((g[c] = g[c] || {})[s] = g[c][s] || []).push(r);
+  });
+  return Object.keys(g).sort((a, b) => a.localeCompare(b, 'it')).map(c => ({ c, siti: Object.entries(g[c]).map(([s, rs]) => ({ s, rs })) }));
+}
+// un elenco raggruppato: le intestazioni compaiono solo quando servono (ordine per cliente)
+function ElencoRec({ list, ord, card, conSito = true }) {
+  return raggruppaRec(list, ord, conSito).map(({ c, siti }) => html`<div key=${c || 'tutti'}>
+    ${c && html`<div class="grp-client">${c}</div>`}
+    ${siti.map(({ s, rs }) => html`<div key=${s || 'tutti'}>
+      ${s && html`<div class="grp-site">${s}<span class="count">${rs.length}</span></div>`}
+      <div class="list">${rs.map(card)}</div></div>`)}</div>`);
+}
+
 const P = {
   leaf: 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10ZM2 21c0-3 1.85-5.36 5.08-6',
   image: 'M4 5h16v14H4ZM4 16l4.5-4.5 4 4 3-3L20 17M15.5 8.5h.01',

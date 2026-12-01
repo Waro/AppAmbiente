@@ -178,25 +178,24 @@ async function raRiprendi(prev, r) {
 /* ---------------- elenco ---------------- */
 function RaList({ records, open, create, activeId, acts }) {
   const od = useOdSynced();
-  const all = records.filter(r => r.type === 'ra').sort((a, b) => (b.data || '').localeCompare(a.data || ''));
-  const groups = {};
-  all.forEach(r => { const c = r.cliente || 'Senza cliente', s = placeLabel(r); ((groups[c] = groups[c] || {})[s] = groups[c][s] || []).push(r); });
+  const [ord, setOrd] = useOrdine('ra');
+  const all = records.filter(r => r.type === 'ra');
+  const card = r => {
+    const tot = r.manufatti.length, fatti = r.manufatti.filter(m => m.stato).length, dann = r.manufatti.filter(m => m.stato === 'danneggiato').length;
+    return html`<button class=${'rcard' + (activeId === r.id ? ' on' : '') + odCls(od, r) + selCls(r)} key=${r.id} ...${selRow(r, () => open(r.id))}>${selCk(r)}
+      <div class="r1"><span class="id">${r.codice}</span>${r.drone && html`<${DroneIc} />`}
+        <span class=${'badge ' + (tot && fatti === tot ? 'b-ok' : 'b-f2')}>${tot ? `${fatti}/${tot} verificati` : 'Da impostare'}</span><span class="dt">${fmtD(r.data)}</span></div>
+      ${r.commessa && html`<div class="ttl">${r.commessa}</div>`}
+      <div class="sum">${r.tecnico ? r.tecnico + ' · ' : ''}${tot} manufatti${r.fonte ? ' · ' + r.fonte : ''}</div>
+      ${dann > 0 && html`<div class="due late">${dann} ${dann === 1 ? 'manufatto danneggiato' : 'manufatti danneggiati'}</div>`}
+      <${OdBadge} map=${od} r=${r} />
+    </button>`;
+  };
   return html`<div class="content">
     <${LargeTitle} top eye="Responsabile amianto" title="Sopralluoghi RA" sub="Verifica periodica dei manufatti" acts=${acts} />
+    <${OrdineSeg} ord=${ord} set=${setOrd} />
     ${!all.length && html`<div class="empty"><b>Nessun sopralluogo</b>Tocca + e carica la mappatura o il PMC del sito.</div>`}
-    ${Object.entries(groups).map(([c, sites]) => html`<div key=${c}><div class="grp-client">${c}</div>
-      ${Object.entries(sites).map(([s, rs]) => html`<div key=${s}><div class="grp-site">${s}<span class="count">${rs.length}</span></div><div class="list">
-        ${rs.map(r => {
-          const tot = r.manufatti.length, fatti = r.manufatti.filter(m => m.stato).length, dann = r.manufatti.filter(m => m.stato === 'danneggiato').length;
-          return html`<button class=${'rcard' + (activeId === r.id ? ' on' : '') + odCls(od, r) + selCls(r)} key=${r.id} ...${selRow(r, () => open(r.id))}>${selCk(r)}
-            <div class="r1"><span class="id">${r.codice}</span>${r.drone && html`<${DroneIc} />`}
-              <span class=${'badge ' + (tot && fatti === tot ? 'b-ok' : 'b-f2')}>${tot ? `${fatti}/${tot} verificati` : 'Da impostare'}</span><span class="dt">${fmtD(r.data)}</span></div>
-            ${r.commessa && html`<div class="ttl">${r.commessa}</div>`}
-            <div class="sum">${r.tecnico ? r.tecnico + ' · ' : ''}${tot} manufatti${r.fonte ? ' · ' + r.fonte : ''}</div>
-            ${dann > 0 && html`<div class="due late">${dann} ${dann === 1 ? 'manufatto danneggiato' : 'manufatti danneggiati'}</div>`}
-            <${OdBadge} map=${od} r=${r} />
-          </button>`;
-        })}</div></div>`)}</div>`)}
+    <${ElencoRec} list=${all} ord=${ord} card=${card} />
   </div>`;
 }
 

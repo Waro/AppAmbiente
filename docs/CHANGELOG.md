@@ -4,6 +4,14 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Nem
 
 ## [Non rilasciato]
 
+## [nembo-v67] — 2026-12-01
+
+### Aggiunto
+- **Split screen dell'attività** (`PlanAff`, `PlanPane`, `PlanAffBtn` in `js/affianca.js`): nelle attività con planimetrie, da 1000 px, il pulsante icona della barra in alto apre scheda e pianta affiancate; `.frame.solo-scheda` nasconde il menu laterale e l'elenco, e `AffSplit` con `forza` disegna i due pannelli (larghezza propria, `planimetria`, predefinita al 58 % perché la pianta è la superficie di lavoro). `PlanAff` tiene acceso/spento, la pianta aperta e quanto la scheda pubblica (etichette, `altrove`, salvataggio); `PlanPane` la disegna dopo la scheda nello stesso giro, così i dati sono quelli di adesso.
+- **Visore nel pannello** (`PlanViewer` con `inPane`, `.planwrap.in-pane`): lo stesso visore, appoggiato al riquadro invece che allo schermo; un `ResizeObserver` riadatta la pagina quando il pannello cambia larghezza o il tablet ruota. In `PlanList` toccare una pianta la manda al pannello (`mostra`) e la riga dice «Aperta nel pannello di fianco».
+- **Ordine degli elenchi** (`ORDINI`, `useOrdine`, `OrdineSeg`, `raggruppaRec`, `ElencoRec` in `js/core.js`): controllo a segmenti Data · Cliente · Commessa in DDA, Mappature, Sopralluoghi RA, Monitoraggio aria, Sopralluoghi HSE, Verbali HSE e Fogli firme. Per data e per commessa un elenco solo senza intestazioni; per cliente i gruppi di prima (cliente e immobile, dove c'era). La scelta sta in `localStorage` (`nembo_ord_<elenco>`). Le Campagne radon restano ordinate per scadenza.
+
+
 ## [nembo-v66] — 2026-12-01
 
 ### Aggiunto

@@ -109,10 +109,9 @@ function superamenti(r) {
 function DdaList({ records, open, create, activeId, acts }) {
   const od = useOdSynced();
   const [f, setF] = useState('tutte');
+  const [ord, setOrd] = useOrdine('dda');
   const all = records.filter(r => r.type === 'dda');
-  const list = all.filter(r => f === 'tutte' || String(r.fase) === f).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
-  const groups = {};
-  list.forEach(r => { const c = r.cliente || 'Senza cliente', s = placeLabel(r); ((groups[c] = groups[c] || {})[s] = groups[c][s] || []).push(r); });
+  const list = all.filter(r => f === 'tutte' || String(r.fase) === f);
   const card = r => {
     let sum, lines = [];
     if (r.fase === 1) {
@@ -142,9 +141,9 @@ function DdaList({ records, open, create, activeId, acts }) {
   return html`<div class="content">
     <${LargeTitle} top eye="Ambiente" title="DDA" sub=${`${all.length} ${all.length === 1 ? 'indagine' : 'indagini'}`} acts=${acts} />
     <div class="pills">${[['tutte', 'Tutte'], ['1', 'Fase 1'], ['2', 'Fase 2']].map(([k, l]) => html`<button class=${'pill' + (f === k ? ' on' : '')} onClick=${() => setF(k)}>${l}<span class="n">${cnt(k)}</span></button>`)}</div>
+    <${OrdineSeg} ord=${ord} set=${setOrd} />
     ${!list.length && html`<div class="empty"><b>Nessuna indagine</b>Tocca + per aprire il primo sopralluogo o campionamento.</div>`}
-    ${Object.entries(groups).map(([c, sites]) => html`<div key=${c}><div class="grp-client">${c}</div>
-      ${Object.entries(sites).map(([s, rs]) => html`<div key=${s}><div class="grp-site">${s}<span class="count">${rs.length}</span></div><div class="list">${rs.map(card)}</div></div>`)}</div>`)}
+    <${ElencoRec} list=${list} ord=${ord} card=${card} />
   </div>`;
 }
 

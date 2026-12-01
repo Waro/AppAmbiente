@@ -94,6 +94,11 @@ I dati importati sono protetti dal lucchetto (`impOf`, `markImp`).
 non dimenticare nulla sul campo. "Da aree REC" propone una voce per ogni area REC della Fase 1 non ancora ripresa.
 Il tasto "Preleva" apre la matrice giusta e crea il campione già con descrizione e ubicazione, spuntando la voce come fatta.
 
+
+## Split screen e ordine degli elenchi (v67)
+
+Nelle attività con planimetrie, da 1000 px, il tasto con i due pannelli in alto a destra apre lo **split screen**: menu ed elenco si chiudono, restano la scheda e la pianta, che si apre nel pannello invece che a tutto schermo e si riadatta quando sposti la linea in mezzo. Negli elenchi il selettore **Data · Cliente · Commessa** decide l'ordine, e la scelta resta per ogni elenco (le Campagne radon restano in ordine di scadenza).
+
 ## Sopralluogo RA (Responsabile Amianto)
 
 Terza area della home. Si parte dalla mappatura o dal PMC del sito: "Scarica modello" dà lo schema JSON

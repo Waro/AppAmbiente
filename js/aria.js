@@ -181,21 +181,21 @@ function AriaInRa({ r, up, settings }) {
 /* ---------------- elenco e scheda dell'attività ---------------- */
 function AriaList({ records, open, activeId, acts }) {
   const od = useOdSynced();
-  const all = records.filter(r => r.type === 'aria').sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+  const [ord, setOrd] = useOrdine('aria');
+  const all = records.filter(r => r.type === 'aria');
   const inRa = records.filter(r => r.type === 'ra' && ariaHas(r)).length;
-  const groups = {};
-  all.forEach(r => { const c = r.cliente || 'Senza cliente'; (groups[c] = groups[c] || []).push(r); });
+  const card = r => { const R = ariaRiepilogo(r); return html`<button class=${'rcard' + (activeId === r.id ? ' on' : '') + odCls(od, r) + selCls(r)} key=${r.id} ...${selRow(r, () => open(r.id))}>${selCk(r)}
+    <div class="r1"><span class="id">${r.codice}</span><span class=${'badge ' + (!R.tot ? 'b-grey' : R.over ? 'b-nc' : R.chiusi < R.tot ? 'b-f2' : R.esiti < R.fatti ? 'b-f1' : 'b-ok')}>${!R.tot ? 'Da impostare' : R.chiusi < R.tot ? `${R.chiusi}/${R.tot} prelievi` : R.esiti < R.fatti ? 'Attesa esiti' : 'Completato'}</span><span class="dt">${fmtD(r.data)}</span></div>
+    ${(r.commessa || placeLabel(r)) && html`<div class="ttl">${[r.commessa, placeLabel(r)].filter(Boolean).join(' · ')}</div>`}
+    <div class="sum">${R.tot} ${R.tot === 1 ? 'punto' : 'punti'}${R.non ? ' · ' + R.non + ' non eseguiti' : ''}${R.esiti ? ' · ' + R.esiti + ' esiti' : ''}</div>
+    ${R.over > 0 && html`<div class="due late">${R.over === 1 ? '1 punto oltre il limite' : R.over + ' punti oltre il limite'}</div>`}
+    <${OdBadge} map=${od} r=${r} /></button>`; };
   return html`<div class="content">
     <${LargeTitle} top eye="Ambiente" title="Monitoraggio aria" sub="Fibre aerodisperse: prelievi, schede ed esiti" acts=${acts} />
     ${inRa > 0 && html`<p class="lead" style="margin:0 var(--sp-1) var(--sp-3)">${inRa === 1 ? 'Un sopralluogo RA ha' : inRa + ' sopralluoghi RA hanno'} il monitoraggio aria nella propria scheda.</p>`}
+    <${OrdineSeg} ord=${ord} set=${setOrd} />
     ${!all.length && html`<div class="empty"><b>Nessun monitoraggio</b>Tocca + e scegli «Monitoraggio aria». Nei sopralluoghi RA c'è anche la sezione facoltativa.</div>`}
-    ${Object.entries(groups).map(([c, rs]) => html`<div key=${c}><div class="grp-client">${c}</div><div class="list">
-      ${rs.map(r => { const R = ariaRiepilogo(r); return html`<button class=${'rcard' + (activeId === r.id ? ' on' : '') + odCls(od, r) + selCls(r)} key=${r.id} ...${selRow(r, () => open(r.id))}>${selCk(r)}
-        <div class="r1"><span class="id">${r.codice}</span><span class=${'badge ' + (!R.tot ? 'b-grey' : R.over ? 'b-nc' : R.chiusi < R.tot ? 'b-f2' : R.esiti < R.fatti ? 'b-f1' : 'b-ok')}>${!R.tot ? 'Da impostare' : R.chiusi < R.tot ? `${R.chiusi}/${R.tot} prelievi` : R.esiti < R.fatti ? 'Attesa esiti' : 'Completato'}</span><span class="dt">${fmtD(r.data)}</span></div>
-        ${(r.commessa || placeLabel(r)) && html`<div class="ttl">${[r.commessa, placeLabel(r)].filter(Boolean).join(' · ')}</div>`}
-        <div class="sum">${R.tot} ${R.tot === 1 ? 'punto' : 'punti'}${R.non ? ' · ' + R.non + ' non eseguiti' : ''}${R.esiti ? ' · ' + R.esiti + ' esiti' : ''}</div>
-        ${R.over > 0 && html`<div class="due late">${R.over === 1 ? '1 punto oltre il limite' : R.over + ' punti oltre il limite'}</div>`}
-        <${OdBadge} map=${od} r=${r} /></button>`; })}</div></div>`)}
+    <${ElencoRec} list=${all} ord=${ord} card=${card} conSito=${false} />
   </div>`;
 }
 
