@@ -5,10 +5,10 @@
 const NOVITA = [
   { v: 66, data: '2026-12-01', tipo: 'minore', titolo: 'Due pannelli affiancati su tablet e PC',
     voci: [
-      'Da 1000 px (tablet in orizzontale e PC) puoi tenere due sezioni affiancate: in alto a destra la pillola «Affianca» dice che cosa mettere di fianco.',
+      'Da 1000 px (tablet in orizzontale e PC) puoi tenere due sezioni affiancate: in alto a destra il tasto con i due pannelli le accosta, e lo stesso tasto le separa.',
       'In Programmazione affianchi i ToDo: programmi a sinistra e spunti o aggiungi quello che c’è da fare a destra, senza cambiare schermata.',
       'In Attività il dettaglio resta affiancato anche nel Kanban: clicchi una card e vedi subito che cosa è stato raccolto in campo e i ToDo da spuntare prima di spostarla.',
-      'La linea tra i due pannelli si trascina per cambiare la larghezza, con i fermi al 30, 40 e 50 %; un doppio clic la riporta com’era. La scelta e la larghezza restano per ogni sezione.',
+      'La linea tra i due pannelli si trascina per cambiare la larghezza, con i fermi al 30, 40 e 50 %; un doppio clic la riporta com’era. Il pannello e la sua larghezza restano come li lasci, per ogni sezione.',
       'Sul telefono e sul tablet in verticale non cambia nulla: le schermate restano una alla volta.' ] },
   { v: 65, data: '2026-11-25', tipo: 'minore', titolo: 'Verbale HSE: «Approvato da» in copertina',
     voci: [

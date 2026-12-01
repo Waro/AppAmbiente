@@ -226,7 +226,7 @@ flowchart LR
 
 ## 8c. Due pannelli affiancati (v66)
 
-1. Da 1000 px (`useWide`) le sezioni con un abbinamento previsto (`AFF_OPZ`: Programmazione → ToDo, Attività → dettaglio) mostrano la pillola «Affianca» nella barra in alto.
+1. Da 1000 px (`useWide`) le sezioni con un abbinamento previsto (`AFF_OPZ`: Programmazione → ToDo, Attività → dettaglio) mostrano il pulsante del pannello affiancato nella barra in alto (`AffBtn`).
 2. La scelta e la larghezza si leggono e si scrivono in `localStorage` alla voce `nembo_aff`, una per sezione: rientrando, la sezione si riapre come l'hai lasciata.
 3. `AffSplit` disegna contenuto, maniglia e pannello; la maniglia scrive `--aff-w` sul contenitore (fermi al 30, 40 e 50 %).
 4. Senza pannello scelto, e sotto i 1000 px, resta solo il contenuto: sul telefono e sul tablet in verticale le schermate restano una alla volta e il dettaglio delle Attività torna nel foglio dal basso.

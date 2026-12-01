@@ -179,7 +179,7 @@ Nuova attività HSE: Nuova attività → *Verbale HSE* (codice `VS-AAAA-NNN`). D
 
 ## Due pannelli affiancati (v66)
 
-Da 1000 px (tablet in orizzontale e PC) la pillola **Affianca**, in alto a destra, tiene due sezioni una di fianco all'altra: in Programmazione i **ToDo**, in Attività il **dettaglio** (anche nel Kanban). La linea tra i due pannelli si trascina (fermi al 30, 40 e 50 %, doppio clic per tornare com'era); scelta e larghezza restano per ogni sezione. Sotto i 1000 px le schermate restano una alla volta.
+Da 1000 px (tablet in orizzontale e PC) il tasto con i due pannelli, in alto a destra, tiene due sezioni una di fianco all'altra: in Programmazione i **ToDo**, in Attività il **dettaglio** (anche nel Kanban). La linea tra i due pannelli si trascina (fermi al 30, 40 e 50 %, doppio clic per tornare com'era); scelta e larghezza restano per ogni sezione. Sotto i 1000 px le schermate restano una alla volta.
 
 ## Programmazione
 

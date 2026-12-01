@@ -1070,11 +1070,10 @@ img.logo { background: none; object-fit: cover; }
    scelto nella pillola «Affianca» della barra in alto e ricordato per sezione. */
 .aff-split .split-detail { flex: 0 0 var(--aff-w, 36%); min-width: 0; border-left: .5px solid var(--sep); }
 .aff-split .split-detail .content { padding-bottom: var(--sp-6); }
-.aff-grip { flex: 0 0 var(--sp-6); align-self: stretch; border: 0; padding: 0; background: var(--bg); display: grid; place-items: center; cursor: col-resize; touch-action: none; }
+.aff-grip { flex: 0 0 var(--tap); align-self: stretch; border: 0; padding: 0; background: var(--bg); display: grid; place-items: center; cursor: col-resize; touch-action: none; }
 .aff-grip i { width: 4px; height: 48px; border-radius: var(--r-pill); background: var(--chev); transition: background var(--dur-fast) var(--ease-out); }
 .aff-grip:hover i, .aff-grip:focus-visible i { background: var(--blue); }
 .aff-grip:focus-visible { outline: none; }
-.aff-sel select { max-width: 190px; }
 /* intestazione del pannello: la barra blu dice qual è il pannello a fuoco (un solo colore d'azione per schermata) */
 .aff-h { display: flex; align-items: flex-end; gap: var(--sp-2); padding: 0 0 var(--sp-2); margin: 0 0 var(--gap); border-bottom: 2px solid transparent; }
 .aff-h .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }

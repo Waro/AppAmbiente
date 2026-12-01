@@ -7,11 +7,11 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Nem
 ## [nembo-v66] — 2026-12-01
 
 ### Aggiunto
-- **Split View** (`js/affianca.js`): un secondo pannello affiancato al contenuto da 1000 px (`useWide`). `useAffianca(sezione)` tiene scelta e larghezza in `localStorage` (`nembo_aff`, una voce per sezione); `AffSel` è la pillola «Affianca» nella barra in alto (`.att-flt`, come i filtri delle Attività); `AffSplit` disegna i due pannelli (`.split-body.aff-split` con `.split-list` e `.split-detail`); `AffGrip` è la maniglia tra i due (trascinamento con fermi al 30, 40 e 50 %, frecce da tastiera, doppio clic per tornare al 36 %), che scrive `--aff-w`; `AffH` è l'intestazione del pannello, con la barra `--blue` quando il pannello è a fuoco (`:focus-within`). Icona `split` in `P`.
+- **Split View** (`js/affianca.js`): un secondo pannello affiancato al contenuto da 1000 px (`useWide`). `useAffianca(sezione)` tiene scelta e larghezza in `localStorage` (`nembo_aff`, una voce per sezione); `AffBtn` è il pulsante della barra in alto (`.btn-icon` con `on` e `aria-pressed`, come la campanella: nessun selettore a pillola, Rilievo v58); `AffSplit` disegna i due pannelli (`.split-body.aff-split` con `.split-list` e `.split-detail`); `AffGrip` è la maniglia tra i due (bersaglio `--tap`, barra di 4 px; trascinamento con fermi al 30, 40 e 50 %, frecce da tastiera, doppio clic per tornare al 36 %), che scrive `--aff-w`; `AffH` è l'intestazione del pannello, con la barra `--blue` quando il pannello è a fuoco (`:focus-within`). Icona `split` in `P`.
 - **Programmazione + ToDo**: nella rotta `agenda` il pannello mostra `TodoView` con la nuova proprietà `pane` (stessa vista, senza il titolo grande della schermata e senza il suggerimento).
 
 ### Modificato
-- **Attività** (`AttivitaView`): il dettaglio affiancato passa da `.att-split` (solo tabella) ad `AffSplit` e resta affiancato anche nel Kanban, che scorre in orizzontale nel pannello più stretto. Si spegne dalla pillola «Affianca».
+- **Attività** (`AttivitaView`): il dettaglio affiancato passa da `.att-split` (solo tabella) ad `AffSplit` e resta affiancato anche nel Kanban, che scorre in orizzontale nel pannello più stretto. Si spegne dal pulsante della barra in alto.
 
 
 ## [nembo-v65] — 2026-11-25

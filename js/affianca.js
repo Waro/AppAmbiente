@@ -1,11 +1,13 @@
 /* Split View (v66): un secondo pannello affiancato al contenuto, su tablet in orizzontale e PC.
    La scelta è per sezione e viene ricordata; la larghezza si trascina, con fermi al 30, 40 e 50 %.
-   Il pannello a fuoco si riconosce dalla barra blu sotto la sua intestazione (`.aff-h`). */
+   Il pannello a fuoco si riconosce dalla barra blu sotto la sua intestazione (`.aff-h`).
+   Si accende e si spegne con il pulsante icona della barra in alto (`.btn-icon` con `on`,
+   come la campanella delle Notifiche): niente selettori a pillola (Rilievo, v58). */
 
-// opzioni per sezione: [valore, etichetta]; il primo valore è quello proposto
+// per sezione: valore del pannello e nome per l'etichetta del pulsante
 const AFF_OPZ = {
-  agenda: [['todo', 'ToDo'], ['', 'Nessuno']],
-  attivita: [['dett', 'Dettaglio'], ['', 'Nessuno']],
+  agenda: { v: 'todo', l: 'i ToDo' },
+  attivita: { v: 'dett', l: 'il dettaglio' },
 };
 const AFF_FERMI = [30, 40, 50];
 const AFF_MIN = 24, AFF_MAX = 60, AFF_DEF = 36;
@@ -16,22 +18,23 @@ function affScrivi(sez, patch) {
   try { localStorage.setItem('nembo_aff', JSON.stringify(m)); } catch (e) {}
   return m[sez];
 }
-// scelta e larghezza della sezione: quello che l'utente ha scelto l'ultima volta
+// acceso o spento, e larghezza: come l'utente ha lasciato la sezione l'ultima volta
 function useAffianca(sez) {
-  const opz = AFF_OPZ[sez] || [];
-  const [st, setSt] = useState(() => { const s = affLeggi()[sez] || {}; return { s: s.s === undefined ? (opz[0] || [''])[0] : s.s, w: s.w || AFF_DEF }; });
-  useEffect(() => { const s = affLeggi()[sez] || {}; setSt({ s: s.s === undefined ? (opz[0] || [''])[0] : s.s, w: s.w || AFF_DEF }); }, [sez]);
+  const o = AFF_OPZ[sez];
+  const leggi = () => { const x = affLeggi()[sez] || {}; return { s: x.s === undefined ? (o ? o.v : '') : x.s, w: x.w || AFF_DEF }; };
+  const [st, setSt] = useState(leggi);
+  useEffect(() => setSt(leggi()), [sez]);
   const setScelta = s => { affScrivi(sez, { s }); setSt(x => ({ ...x, s })); };
   const setLarg = w => { const v = Math.round(Math.min(AFF_MAX, Math.max(AFF_MIN, w))); affScrivi(sez, { w: v }); setSt(x => ({ ...x, w: v })); };
-  return { scelta: st.s, larg: st.w, setScelta, setLarg, opz };
+  return { scelta: st.s, larg: st.w, setScelta, setLarg };
 }
-// pillola con il menu a tendina, come i filtri delle Attività
-function AffSel({ sez, scelta, setScelta }) {
-  const opz = AFF_OPZ[sez] || [];
-  if (opz.length < 2) return null;
-  return html`<label class="att-flt aff-sel"><${Icon} n="split" s=${20} /><span class="sr">Pannello affiancato</span>
-    <select value=${scelta} aria-label="Pannello affiancato" onChange=${e => setScelta(e.target.value)}>
-      ${opz.map(([v, l]) => html`<option key=${v} value=${v}>${v ? 'Affianca: ' + l : 'Senza pannello'}</option>`)}</select></label>`;
+// pulsante icona della barra in alto: acceso quando il pannello c'è
+function AffBtn({ sez, scelta, setScelta }) {
+  const o = AFF_OPZ[sez]; if (!o) return null;
+  const on = scelta === o.v;
+  const lab = on ? 'Chiudi il pannello affiancato' : 'Affianca ' + o.l;
+  return html`<button class=${'btn-icon' + (on ? ' on' : '')} aria-pressed=${on} aria-label=${lab} title=${lab}
+    onClick=${() => setScelta(on ? '' : o.v)}><${Icon} n="split" s=${20} /></button>`;
 }
 // maniglia tra i due pannelli: trascinamento, frecce da tastiera, doppio tocco per tornare al 40 %
 function AffGrip({ larg, setLarg, box }) {
