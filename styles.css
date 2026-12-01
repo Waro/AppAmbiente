@@ -1077,6 +1077,15 @@ img.logo { background: none; object-fit: cover; }
 .aff-grip:hover i { background: var(--muted); }
 .aff-grip:focus-visible { outline: none; background: var(--blue-soft); }
 .aff-grip:focus-visible i { background: var(--blue); }
+
+/* Split screen dell'attività (v67): la pianta nel pannello, senza menu né elenco.
+   Il visore è lo stesso di sempre: dentro il pannello si appoggia al riquadro invece che allo schermo. */
+.plan-pane { position: relative; flex: 1; min-height: 0; }
+.planwrap.in-pane { position: absolute; z-index: 1; animation: none; }
+.planwrap.in-pane .plan-top { padding-top: var(--sp-2); }
+.planwrap.in-pane .plan-bar { margin-bottom: var(--sp-3); }
+/* con lo Split screen la scheda occupa tutto: niente menu laterale, niente elenco */
+.frame.solo-scheda .shell { max-width: none; }
 .att-top { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
 .att-vista { width: auto; flex: 0 0 auto; }
 .att-vista button { padding: var(--sp-1) var(--sp-4); }
