@@ -224,7 +224,8 @@ function useTodoAzioni(saveRec, removeRec) {
 
 /* ---------------- vista ToDo ---------------- */
 const TD_VISTE = [['oggi', 'Oggi'], ['sett', '7 giorni'], ['tutti', 'Tutti'], ['att', 'Per attività']];
-function TodoView({ records, todos, settings, saveRec, removeRec, wide, openRec, acts }) {
+// `pane`: la stessa vista dentro un pannello affiancato (v66), senza il titolo grande della schermata
+function TodoView({ records, todos, settings, saveRec, removeRec, wide, openRec, acts, pane }) {
   const [vista, setVista] = useState(() => { try { return localStorage.getItem('nembo_td_v') || 'oggi'; } catch (e) { return 'oggi'; } });
   const [lista, setLista] = useState('');
   const [sel, setSel] = useState(null);
@@ -261,8 +262,9 @@ function TodoView({ records, todos, settings, saveRec, removeRec, wide, openRec,
   const riga = t => html`<${TodoRiga} key=${t.id} t=${t} att=${byId[t.att]} on=${wide && sel === t.id} aperta=${!wide && sw === t.id} onOpen=${apri} onToggle=${toggle}
     onRimanda=${x => { setSw(null); A.rimanda(x); }} onElimina=${x => { setSw(null); A.elimina(x); }} onSwipe=${setSw} />`;
   const elenco = html`<div class="content form td-view">
-    ${!wide && html`<${LargeTitle} top title="ToDo" sub=${nOggi ? nOggi + ' da fare oggi' : 'Niente in scadenza oggi'} acts=${acts} />`}
-    <${Suggerimento} id="todo" />
+    ${pane ? html`<${AffH} occhiello="ToDo" sotto=${nOggi ? nOggi + (nOggi === 1 ? ' da fare oggi' : ' da fare oggi') : 'Niente in scadenza oggi'} />`
+      : !wide && html`<${LargeTitle} top title="ToDo" sub=${nOggi ? nOggi + ' da fare oggi' : 'Niente in scadenza oggi'} acts=${acts} />`}
+    ${!pane && html`<${Suggerimento} id="todo" />`}
     <div class="seg mb-2">${TD_VISTE.map(([k, l]) => html`<button key=${k} class=${vista === k ? 'on' : ''} onClick=${() => { setVista(k); setSw(null); }}>${l}</button>`)}</div>
     ${liste.length > 0 && html`<div class="tags-row mb-2" role="group" aria-label="Liste">
       ${liste.map(l => html`<button key=${l} class="tag" aria-pressed=${lista === l} style=${tagStyle(l, lista === l)} onClick=${() => setLista(lista === l ? '' : l)}>#${l}</button>`)}</div>`}
@@ -271,7 +273,7 @@ function TodoView({ records, todos, settings, saveRec, removeRec, wide, openRec,
       : gruppi.map(g => html`<div key=${g.k}><div class=${'td-gh' + (g.w ? ' w' : '')}>${g.c && html`<i class="mdot" style=${'background:' + g.c}></i>`}${g.h}<span>${g.L.length}</span></div>
         ${g.L.filter(t => !wide && sw === t.id).map(riga)}
         ${g.L.some(t => wide || sw !== t.id) && html`<div class="card td-card">${g.L.filter(t => wide || sw !== t.id).map(riga)}</div>`}</div>`)}
-    ${!wide && gruppi.length > 0 && html`<p class="lead mt-3" style="font-size:var(--fs-sm);text-align:center">Scorri a sinistra per rimandare o eliminare</p>`}
+    ${!wide && !pane && gruppi.length > 0 && html`<p class="lead mt-3" style="font-size:var(--fs-sm);text-align:center">Scorri a sinistra per rimandare o eliminare</p>`}
   </div>`;
   if (!wide) return html`${elenco}${cur && html`<${TodoSheet} t=${cur} records=${records} onSave=${saveRec} onElimina=${A.elimina} onClose=${() => setSel(null)} />`}`;
   return html`<div class="split-body">

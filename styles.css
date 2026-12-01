@@ -1062,9 +1062,21 @@ img.logo { background: none; object-fit: cover; }
 
 /* elenco unico: tabella con dettaglio affiancato, oppure Kanban a tutta larghezza */
 .frame.wide > .shell:not(.split) > .content.att-view { max-width: none; }
-.att-split .split-list { width: auto; flex: 1 1 auto; min-width: 0; }
-.att-split .split-detail { flex: 0 0 clamp(380px, 34vw, 520px); border-left: .5px solid var(--sep); }
-.att-split .split-list .content { padding-bottom: var(--sp-6); }
+
+/* ---------------- Split View: secondo pannello affiancato (v66) ---------------- */
+.aff-split .split-list { width: auto; flex: 1 1 auto; min-width: 0; border-right: 0; }
+.aff-split .split-list .content { padding-bottom: var(--sp-6); }
+/* Un solo meccanismo per tutte le sezioni: pannello a destra, acceso dal pulsante icona della barra in alto
+   e ricordato per sezione; la maniglia è l'unica linea tra i due, quindi il pannello non ha bordo. */
+.aff-split .split-detail { flex: 0 0 var(--aff-w, 36%); min-width: 0; }
+.aff-split .split-detail .content { padding-bottom: var(--sp-6); }
+/* maniglia: bersaglio --tap come ogni altro, barra di --sp-1 in --chev (decorazione), --muted al passaggio,
+   --blue con il fondo --blue-soft quando ha il fuoco da tastiera */
+.aff-grip { flex: 0 0 var(--tap); align-self: stretch; display: grid; place-items: center; cursor: col-resize; touch-action: none; }
+.aff-grip i { width: var(--sp-1); height: var(--tap); border-radius: var(--r-pill); background: var(--chev); }
+.aff-grip:hover i { background: var(--muted); }
+.aff-grip:focus-visible { outline: none; background: var(--blue-soft); }
+.aff-grip:focus-visible i { background: var(--blue); }
 .att-top { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
 .att-vista { width: auto; flex: 0 0 auto; }
 .att-vista button { padding: var(--sp-1) var(--sp-4); }

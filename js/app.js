@@ -162,6 +162,7 @@ function App() {
   const notifs = useNotifiche();
   const unreadErr = notifs.filter(n => !n.read && n.level === 'err').length;
   const [navMin, toggleNav] = useNavMin();
+  const aff = useAffianca(route.v); // Split View: scelta e larghezza del pannello affiancato (v66)
   useSel(); // la selezione di più attività ridisegna elenchi e «Da completare»
   const od = useOdSynced();
   const [lastBackup, setLastBackup] = useState(null);
@@ -374,7 +375,7 @@ function App() {
       ['Nessun sopralluogo selezionato', 'Toccane uno dall\'elenco per aprirlo qui.']);
   } else if (route.v === 'attivita') {
     wideCreate = () => setSheet(true);
-    body = html`<${AttivitaView} records=${records} todos=${todos} settings=${settings} saveRec=${saveRec} removeRec=${removeRec} openRec=${openRec} wide=${wide} />`;
+    body = html`<${AttivitaView} records=${records} todos=${todos} settings=${settings} saveRec=${saveRec} removeRec=${removeRec} openRec=${openRec} wide=${wide} aff=${aff} />`;
   } else if (route.v === 'todo') {
     wideCreate = () => { const i = document.querySelector('.td-qa-in input'); if (i) i.focus(); };
     body = html`<${TodoView} records=${records} todos=${todos} settings=${settings} saveRec=${saveRec} removeRec=${removeRec} wide=${wide} openRec=${openRec} acts=${bell} />`;
@@ -382,7 +383,9 @@ function App() {
     body = html`<${Cerca} records=${records} openRec=${openRec} acts=${null} />`;
   } else if (route.v === 'agenda') {
     wideCreate = () => dispatchEvent(new Event('nembo-ag-add'));
-    body = html`<${Agenda} records=${records} settings=${settings} saveRec=${saveRec} openRec=${openRec} bell=${bell} removeRec=${removeRec} />`;
+    body = html`<${AffSplit} sez="agenda" aff=${wide ? aff : null}
+      main=${html`<${Agenda} records=${records} settings=${settings} saveRec=${saveRec} openRec=${openRec} bell=${bell} removeRec=${removeRec} />`}
+      pane=${html`<${TodoView} pane records=${records} todos=${todos} settings=${settings} saveRec=${saveRec} removeRec=${removeRec} wide=${false} openRec=${openRec} />`} />`;
   } else if (route.v === 'cliList') {
     wideCreate = createCli;
     body = split(html`<${ClientiList} records=${records} clienti=${clienti} onImport=${importClienti} acts=${listActs(createCli, 'Nuovo cliente')} activeId=${wide ? route.id : null} open=${id => wide ? select(id) : go({ v: 'cli', id })} />`,
@@ -441,6 +444,7 @@ function App() {
     ${wide && html`<${SideNav} route=${route} go=${go} counts=${counts} settings=${settings} min=${navMin} toggle=${toggleNav} unreadErr=${unreadErr} />`}
     <div class=${'shell' + (splitActive ? ' split' : '') + (!wide && isTop ? ' has-tabs' : '') + (Sel.active ? ' sel-on' : '')}>
     ${wide && html`<header class="wbar"><div class="tb-grow">${route.v === 'home' && html`<div class="lt-eye">${new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</div>`}<h1>${ROUTE_TITLE[route.v] || 'Nembo'}</h1></div>
+      ${AFF_OPZ[route.v] && html`<${AffBtn} sez=${route.v} scelta=${aff.scelta} setScelta=${aff.setScelta} />`}
       ${DETAIL_OF[route.v] && route.v !== 'cliList' && !Sel.active && html`<span class="sel-pc"><${SelBtn} /></span>`}
       ${route.v !== 'cerca' && html`<button class="btn-icon" aria-label="Cerca" title="Cerca" onClick=${() => go({ v: 'cerca' })}><${Icon} n="search" s=${20} /></button>`}${wideCreate && plus(wideCreate, 'Nuova')}${route.v === 'home' ? syncBtn : bell}</header>`}
     ${!wide && !isTop && html`<header class="navbar">
