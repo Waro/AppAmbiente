@@ -1,8 +1,8 @@
 /* Split View (v66): un secondo pannello affiancato al contenuto, su tablet in orizzontale e PC.
-   La scelta è per sezione e viene ricordata; la larghezza si trascina, con fermi al 30, 40 e 50 %.
-   Il pannello a fuoco si riconosce dalla barra blu sotto la sua intestazione (`.aff-h`).
-   Si accende e si spegne con il pulsante icona della barra in alto (`.btn-icon` con `on`,
-   come la campanella delle Notifiche): niente selettori a pillola (Rilievo, v58). */
+   Il pannello è per sezione e resta come lo lasci, larghezza compresa.
+   Componenti di Rilievo, nessuno nuovo: si accende con il pulsante icona della barra in alto
+   (`.btn-icon` con `on`, come la campanella; niente selettori a pillola, v58) e l'intestazione
+   del pannello è il titolo di sezione `.sec-h`. L'unico elemento nuovo è la maniglia `.aff-grip`. */
 
 // per sezione: valore del pannello e nome per l'etichetta del pulsante
 const AFF_OPZ = {
@@ -36,7 +36,7 @@ function AffBtn({ sez, scelta, setScelta }) {
   return html`<button class=${'btn-icon' + (on ? ' on' : '')} aria-pressed=${on} aria-label=${lab} title=${lab}
     onClick=${() => setScelta(on ? '' : o.v)}><${Icon} n="split" s=${20} /></button>`;
 }
-// maniglia tra i due pannelli: trascinamento, frecce da tastiera, doppio tocco per tornare al 40 %
+// maniglia tra i due pannelli: trascinamento, frecce da tastiera, doppio tocco per tornare com'era
 function AffGrip({ larg, setLarg, box }) {
   const muovi = e => {
     const el = box.current; if (!el) return;
@@ -54,9 +54,9 @@ function AffGrip({ larg, setLarg, box }) {
     else if (e.key === 'ArrowRight') { setLarg(larg - 2); e.preventDefault(); }
     else if (e.key === 'Home') { setLarg(AFF_DEF); e.preventDefault(); }
   };
-  return html`<button type="button" class="aff-grip" role="separator" aria-orientation="vertical" aria-label="Larghezza del pannello affiancato"
+  return html`<div class="aff-grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Larghezza del pannello affiancato"
     aria-valuenow=${larg} aria-valuemin=${AFF_MIN} aria-valuemax=${AFF_MAX} title="Trascina per cambiare la larghezza"
-    onPointerDown=${giu} onPointerMove=${e => e.currentTarget.hasPointerCapture(e.pointerId) && muovi(e)} onDblClick=${() => setLarg(AFF_DEF)} onKeyDown=${tasto}><i></i></button>`;
+    onPointerDown=${giu} onPointerMove=${e => e.currentTarget.hasPointerCapture(e.pointerId) && muovi(e)} onDblClick=${() => setLarg(AFF_DEF)} onKeyDown=${tasto}><i></i></div>`;
 }
 /* I due pannelli. `main` è il contenuto della sezione, `pane` quello affiancato;
    senza pannello (o su telefono e tablet in verticale) resta solo `main`. */
@@ -68,8 +68,7 @@ function AffSplit({ sez, aff, main, pane, vuoto }) {
     <${AffGrip} larg=${aff.larg} setLarg=${aff.setLarg} box=${box} />
     <div class="split-detail aff-col">${pane || html`<div class="split-empty"><b>${(vuoto || [])[0]}</b>${(vuoto || [])[1]}</div>`}</div></div>`;
 }
-// intestazione di un pannello: occhiello, dettagli e la barra blu quando il pannello è a fuoco
-function AffH({ occhiello, titolo, sotto, azioni }) {
-  return html`<div class="aff-h"><div class="t"><div class="sec-h"><h3>${occhiello}</h3></div>
-    ${titolo && html`<b>${titolo}</b>`}${sotto && html`<small>${sotto}</small>`}</div>${azioni}</div>`;
+// intestazione di un pannello: il titolo di sezione di Rilievo, con il dettaglio come `.hint`
+function AffH({ occhiello, sotto }) {
+  return html`<div class="sec-h mt-0"><h3>${occhiello}</h3>${sotto && html`<span class="hint">${sotto}</span>`}</div>`;
 }
