@@ -47,7 +47,8 @@ Penne della planimetria (`PLAN_COLORS` in `plan.js`), fisse perché finiscono ne
 
 - Solo IBM Plex, inclusi in `fonts/`: Sans 400, 500, 600, 700; Mono 500 e 600 per sigle, codici e versioni.
 - Scala unica: `--fs-2xs` 11 · `--fs-xs` 12 · `--fs-sm` 13 · `--fs-md` 14 · `--fs-base` 15 · `--fs-lg` 16 · `--fs-xl` 17 · `--fs-2xl` 20 · `--fs-3xl` 22 · `--fs-4xl` 28 · `--fs-5xl` 34 (px).
-- Titolo di schermata 34/700, titolo di scheda 28/700, occhiello 12/600 maiuscolo, titoli di riga 15–16/600, corpo 15/400, codici in Mono.
+- Titolo di schermata 34/700, titolo di scheda 28/700, titolo di sezione 17/600 in `--text` (`.sec-h h3`, `.grp-client`, `.td-gh`, v68), occhiello 13/500 in frase normale con l'iniziale maiuscola (`.lt-eye`, `.nv-eye`, `.hc-eye`, v68), titoli di riga 15–16/600, corpo 15/400, codici in Mono.
+- Mai maiuscolo spaziato (v68): intestazioni delle tabelle (`.ag-th`, `.att-hd`) e sezioni del menu laterale (`.sn-sec`) restano piccole, in frase normale e senza spaziatura.
 - I campi non scendono sotto 16 px (niente zoom su iOS). Numeri dei widget con `tabular-nums`.
 
 ## 4. Spazi, raggi, ombre

@@ -9,7 +9,8 @@ const NOVITA = [
       'Scorrendo un elenco lungo si distingue prima dove finisce un immobile e dove ne comincia un altro, e ci stanno più attività nella stessa schermata.',
       'I pulsanti e i campi che non puoi ancora usare sono grigi, non solo più chiari: si riconoscono anche al sole.',
       'Nel blocco blu scuro (prossimo sopralluogo) le scritte piccole sono un po’ più chiare e si leggono meglio sopra la luce blu.',
-      'Le etichette dei campi e il menu laterale si muovono in modo più fluido sui tablet.' ] },
+      'Le etichette dei campi e il menu laterale si muovono in modo più fluido sui tablet.',
+      'Niente più scritte in maiuscolo: i titoli delle sezioni (Scadenze, Da completare, Appunti…) sono titoli veri, più grandi e scuri, e le piccole scritte sopra i titoli sono in minuscolo con l’iniziale maiuscola.' ] },
   { v: 67, data: '2026-12-01', tipo: 'minore', titolo: 'Split screen con la planimetria, elenchi da ordinare',
     voci: [
       'Nelle attività con planimetrie, su tablet in orizzontale e PC, il tasto con i due pannelli in alto a destra apre lo split screen: menu ed elenco si chiudono e restano la scheda a sinistra e la pianta a destra.',

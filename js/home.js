@@ -191,7 +191,7 @@ function Home({ records: allRecords, todos = [], saveRec, removeRec, settings, o
           <div class="next-acts"><button class="btn glass" onClick=${() => open(dom.r)}>Prepara ${whenLabel(dom.d).l === 'Domani' ? 'domani' : 'il prossimo'}</button>${navBtn(domAddr)}</div>`}`
       : nx ? html`
         <div class="row" style="justify-content:space-between"><span class="nv-eye">Prossimo sopralluogo</span>
-          <span class=${'nv-eye' + (when.crit ? ' crit' : '')} style="text-transform:none;letter-spacing:0;font-size:var(--fs-md)">${when.l}${nx.o ? ' · ' + nx.o : ''}</span></div>
+          <span class=${'nv-eye' + (when.crit ? ' crit' : '')} style="font-size:var(--fs-md)">${when.l}${nx.o ? ' · ' + nx.o : ''}</span></div>
         <div class="next-addr">${nx.r.drone && html`<${DroneIc} s=${18} />`}${nxAddr || 'Indirizzo da indicare'}</div>
         <div class="next-line">${[recLine(nx.r), nx.r.cliente, nx.r.type !== 'radon' && nx.r.stato && progL(progDi(nx.r.stato, nx.r.ora))].filter(Boolean).join(' · ')}</div>
         <div class="next-acts">

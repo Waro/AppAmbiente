@@ -327,7 +327,7 @@ function RadonForm({ rec: initial, settings, onSave, onDelete, header, embedded,
             <${OraDurata} ora=${mm.ora} durata=${mm.durata} stato=${mm.stato} tipo="radon" disabled=${ro} set=${p => setM(i, p)} />
             <div class="fld"><span>${prevista ? 'Previsto' : ''}</span>${prevista && html`<div style="padding:var(--sp-3) 0;font-size:var(--fs-md)">${fmtD(prevista)}</div>`}</div>
           </div>
-          <div class="who">TECNICO</div>
+          <div class="who">Tecnico</div>
           <div class="grid2">
             <${Inp} label="Cognome" value=${mm.tecnicoCognome} disabled=${ro} set=${v => setM(i, { tecnicoCognome: v })} />
             <${Inp} label="Nome" value=${mm.tecnicoNome} disabled=${ro} set=${v => setM(i, { tecnicoNome: v })} />
@@ -337,7 +337,7 @@ function RadonForm({ rec: initial, settings, onSave, onDelete, header, embedded,
               ${mm.firmaTecnico ? html`<img src=${mm.firmaTecnico} alt="Firma tecnico" />` : html`<span><${Icon} n="sign" s=${18} /> Tocca per firmare</span>`}</button>
           </div>
           ${!ro && !mm.firmaTecnico && settings.firmaTecnico && html`<button class="btn sm mt-2" onClick=${() => setM(i, { firmaTecnico: settings.firmaTecnico })}>Usa la firma salvata</button>`}
-          <div class="who">REFERENTE CLIENTE</div>
+          <div class="who">Referente cliente</div>
           <div class="grid2">
             <${Inp} label="Cognome" value=${mm.referenteCognome} disabled=${ro} set=${v => setM(i, { referenteCognome: v })} />
             <${Inp} label="Nome" value=${mm.referenteNome} disabled=${ro} set=${v => setM(i, { referenteNome: v })} />
