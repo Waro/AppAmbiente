@@ -9,6 +9,10 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Nem
 ### Modificato
 - **Elenchi delle attività** (`ElencoRec` in `js/core.js`): con l'ordine per cliente il nome dell'immobile passa da `.grp-site` sopra la card a `.list-h` dentro la card (il componente «Elenco con titolo» della v56), con il numero delle attività; le card dei gruppi prendono `--gap` di respiro (`.elenco-rec .list`). Una card per immobile, non una per attività: le righe e i loro filetti non cambiano.
 
+- **Disabilitato** (Rilievo, `styles.css`): `.btn`, campi, stepper, voci delle opzioni (`.opz-it`) e pulsanti file (`.fbtn`) disabilitati hanno fondo, testo e cursore propri (`--fill-soft`/`--track`, `--faint`, `not-allowed`) invece della sola opacità; lo spinner del pulsante principale disabilitato passa ai colori dei pulsanti secondari. Su visore, planimetria, fotocamera e benvenuto (superfici scure) resta l'opacità, con il cursore.
+- **Contrasto sul blocco navy**: `--navy-tx` schiarito (Essenziale e Originale `#aab6d6` → `#b9c3dd`, scuro `#9fb0d8` → `#a4b4da`): sopra la luce blu passa da 4,04:1 e 4,43:1 a 4,64:1.
+- **Movimento**: l'etichetta del campo sale con `transform` (scala 0,75 e spostamento) invece di animare `top` e `font-size`; il menu laterale cambia larghezza subito e le scritte entrano in dissolvenza (`snIn`), invece di animare `width` e `padding`. Con Riduci movimento nessuna animazione. Tolta la transizione del contorno di `.cerca-flash`: l'anello compare subito.
+- **Token** (`:root`): `--vetro-1…4`, `--vetro-forte`, `--ombra-1…3`, `--ombra-modal`, `--velo-navy`, `--vw-lbl-bg` al posto di 28 colori `rgba` scritti nelle regole (blocco navy, scanner, benvenuto, visore, planimetria, ombre). Arrotondati: `.nv-img` 0,06 → 0,08, `.nv-dots` 0,35 → 0,4, `.scan-last` e `.cam-n` 0,6 → 0,55, ombra dell'interruttore 0,2 → 0,18.
 
 ## [nembo-v67] — 2026-12-01
 

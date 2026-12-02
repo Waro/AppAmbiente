@@ -38,6 +38,7 @@ Stile (`nembo_style`) e aspetto (`nembo_mode`: automatico, chiaro, scuro) si sce
 | Stati dell'attività (v63) | `AVANZ` in `todo.js`: Programmata `--muted`, In corso `--blue`, Report e Inviata `--text2`, Da revisionare `--warn`, Conclusa `--ok` | pallino di 8 px con la parola (`.att-st`); il colore di stato pieno solo per ciò che chiede attenzione (da revisionare) o è finito (conclusa) |
 | Superfici media | `--media`, `--plan-canvas`, `--paper` | fotocamera, planimetria, firma: uguali in tutti i temi |
 | Velature sulle superfici media (v58) | `--velo-1` (tasti), `--velo-2` (sfumatura in alto della fotocamera), `--velo-3` (sfumature forti, scritte su foto), `--velo-chiaro` (tasti del visore), `--velo-pannello` (avvisi sopra la fotocamera) | uguali in tutti i temi; mai `rgba` scritti a mano su fotocamera, visore e scanner |
+| Vetri e ombre (v68) | `--vetro-1` 8 % · `--vetro-2` 12 % · `--vetro-3` 14 % · `--vetro-4` 40 % · `--vetro-forte` 85 % (bianco); `--ombra-1` 12 % · `--ombra-2` 18 % · `--ombra-3` 25 % · `--ombra-modal`; `--velo-navy`, `--vw-lbl-bg` | vetri chiari solo sopra superfici scure (blocco navy, scanner, benvenuto, visore); mai `rgba` scritti nelle regole |
 | Stampa | `PRINT` in `core.js` | colori fissi di PDF, Word, Excel, planimetrie ed email |
 
 Penne della planimetria (`PLAN_COLORS` in `plan.js`), fisse perché finiscono nel PDF: `#d62828`, `#ea580c`, `#facc15`, `#15803d`, `#0891b2`, `#1d4ed8`, `#7c3aed`, `#111111`.
@@ -64,7 +65,7 @@ Penne della planimetria (`PLAN_COLORS` in `plan.js`), fisse perché finiscono ne
 
 | Componente | Classi | Varianti e stati |
 |---|---|---|
-| Pulsante | `.btn` | `pri` (gradiente), predefinito (`--btn2`), `link`, `block`, `sm`, `danger`; disabilitato; con `.spin` in attesa |
+| Pulsante | `.btn` | `pri` (gradiente), predefinito (`--btn2`), `link`, `block`, `sm`, `danger`; disabilitato (v68: fondo `--fill-soft`, testo `--faint`, cursore `not-allowed`, mai la sola opacità; su superfici scure resta l'opacità); con `.spin` in attesa |
 | Pulsante icona | `.btn-icon`, `.fab`, `.ava` | `pri`, `on`, `glass`; contatore `.dot` (anche sull'avatar, v51) |
 | Sincronizzazione (v51) | `.btn-icon` con icona `sync` | colore per stato: `--ok` aggiornata, `--warn` da aggiornare, `--danger` non riuscita, `--muted` non collegato; `.spin` in corso; `aria-label` con la parola |
 | Controllo a segmenti | `.seg` | voce attiva su `--seg-thumb` |
@@ -140,6 +141,8 @@ Il movimento spiega cosa succede (cosa è arrivato, da dove, cosa è cambiato), 
 | Avviso | da leggere: scende di `--mv-2` entrando, sale uscendo; con azione: sale di `--mv-2` entrando, scende uscendo (`--dur-fast`) |
 | Planimetria | entra dal 98 % con dissolvenza in `--dur` |
 | Cambio scheda | scorrimento laterale in `--dur` (v56) |
+| Etichetta del campo (v68) | sale con `transform` (scala 0,75 da 16 px, spostamento `--sp-2`) in `--dur-fast` |
+| Menu laterale (v68) | la larghezza cambia subito; le scritte entrano in dissolvenza in `--dur` |
 | Campo da sistemare | oscillazione `scuoti` in `--dur-slow` |
 | Eccezioni | `.spin` gira lineare (rotazione continua); `micpulse` pulsa mentre detti |
 
