@@ -12,7 +12,7 @@ function TemplateRow({ name, t, onChange }) {
     try {
       const bytes = await f.arrayBuffer();
       await checkTemplate(name, bytes);
-      await DB.set(t.key, bytes); stato(); toast('Modello salvato'); onChange && onChange(); cfgOdSchedule();
+      await DB.set(t.key, bytes); await tplSigSalva(t.key, bytes); stato(); toast('Modello salvato'); onChange && onChange(); cfgOdSchedule();
     } catch (err) { fail('Modello non valido', err); }
   };
   return html`<div class="row" style="padding:var(--sp-3) 0;border-top:.5px solid var(--sep)">

@@ -59,7 +59,8 @@ Icona in Oggi (v51): verde se l'ultimo giro riuscito ha meno di 24 ore, arancion
 flowchart LR
   A["Invia a OneDrive<br/>(barra, Opzioni, selezione di più attività)"] --> B{account e rete?}
   B -- no --> Z["condivisione di Android a gruppi di 10<br/>o file ZIP"]
-  B -- sì --> C["odRecordItems: foto, allegati, video,<br/>file già generati, planimetrie, dati.json<br/>(l'invio non genera nulla, v58b)"]
+  B -- sì --> R["fileRigeneraVecchi: i documenti ambra<br/>si rifanno con modello e dati attuali<br/>e sostituiscono lo stesso file (v68)"]
+  R --> C["odRecordItems: foto, allegati, video,<br/>file già generati, planimetrie, dati.json<br/>(l'invio non crea documenti nuovi, v58b)"]
   C --> D{file già inviato?<br/>od_sent}
   D -- foto/allegato/video già inviato --> E[salta]
   D -- no, o documento --> F["controllo del tipo reale (sniff)<br/>≤ 4 MB: PUT · oltre: sessione a blocchi"]
@@ -70,6 +71,8 @@ flowchart LR
 Caricamento subito (v58, `OdAuto`): a ogni salvataggio dell'attività, al ritorno della rete e all'avvio, foto, allegati e video non ancora inviati partono in sottofondo (stesso registro `od_sent`, quindi l'invio completo li salta); «Invia a OneDrive» aspetta che finisca. Video degli appunti (v57): dopo il caricamento il file sul telefono si cancella (`removeBlob`) e il video si apre dal link di OneDrive.
 
 Con la selezione (v49) le attività scelte partono in un solo invio, ognuna nella sua cartella; senza OneDrive diventano un unico ZIP (`exportRecords`).
+
+Rigenerazione all'invio (v68): prima di preparare l'elenco, i documenti già generati che risultano ambra — modello nuovo o dati cambiati — si rifanno con il modello e i dati attuali e tengono lo stesso nome, senza creare una revisione; l'attività aperta si aggiorna da sola. I documenti mai generati restano da generare dalla scheda File.
 
 ## 4. Backup e ripristino
 

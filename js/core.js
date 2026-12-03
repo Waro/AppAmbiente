@@ -138,6 +138,20 @@ const DB = (() => {
   };
 })();
 
+/* Immagine o allegato dell'archivio (v68): se il file non è su questo dispositivo lo riprende dalla cartella di
+   sincronizzazione su OneDrive (js/sync.js) e lo salva qui. Succede sul PC quando le foto sono state scattate
+   altrove: prima restavano riquadri vuoti nelle schermate e celle vuote nei Word. Un id già cercato senza esito
+   non si richiede di continuo. */
+const _odMancanti = new Set();
+async function getBlobOd(id) {
+  if (!id) return null;
+  const b = await DB.getBlob(id);
+  if (b || _odMancanti.has(id)) return b || null;
+  const giu = await syncBlobDaOneDrive(id).catch(() => null);
+  if (!giu) _odMancanti.add(id);
+  return giu;
+}
+
 // URL delle immagini salvate (cache in memoria)
 const urlCache = new Map();
 // immagini create al momento (pagine dei PDF, v60): id → funzione che restituisce l'immagine; una sola alla volta per id
@@ -149,7 +163,7 @@ async function blobUrl(id) {
     if (!_inCorso.has(id)) _inCorso.set(id, _virtuali.get(id)().then(b => { _inCorso.delete(id); if (!b || !_virtuali.has(id)) return null; const u = URL.createObjectURL(b); urlCache.set(id, u); return u; }, () => { _inCorso.delete(id); return null; }));
     return _inCorso.get(id);
   }
-  const b = await DB.getBlob(id); if (!b) return null;
+  const b = await getBlobOd(id); if (!b) return null;
   const u = URL.createObjectURL(b.blob); urlCache.set(id, u); return u;
 }
 function useBlobUrl(id) {
@@ -179,7 +193,7 @@ function _thumbAvanti() {
   }
 }
 async function creaThumb(id) {
-  const b = await DB.getBlob(id);
+  const b = await getBlobOd(id);
   if (!b || !/^image\//.test(b.type || (b.blob && b.blob.type) || '')) return null;
   const small = await shrinkImage(b.blob, THUMB_LATO);
   if (!small) return null;
@@ -761,6 +775,8 @@ function FileList({ items = [], onAdd, onRemove, label = 'Allega documento', not
 
 /* ---------------- salvataggio automatico ---------------- */
 const _vDest = []; const vDest = () => _vDest[_vDest.length - 1] || null;
+// attività aperta su questa schermata: serve per aggiornarla dall'esterno (es. un file rigenerato durante l'invio, v68)
+const recDest = id => _vDest.find(d => { const r = d.rec(); return r && r.id === id; }) || null;
 function useAutosave(initial, onSave) {
   const [rec, setRec] = useState(initial);
   const t = useRef(); const latest = useRef(initial); const dirty = useRef(false);
@@ -819,6 +835,30 @@ async function loadTemplate(name) {
   const bytes = t && await DB.get(t.key);
   if (!bytes) throw new Error('carica prima il modello "' + (t ? t.label : name) + '" nelle Impostazioni');
   return new Uint8Array(bytes);
+}
+/* Impronta dei modelli caricati (v68): kv «tpl_sig» = { [chiave del modello]: impronta }.
+   Entra nell'impronta dei file generati (js/file.js), così con un modello nuovo i file fatti con quello vecchio
+   risultano da rigenerare invece di essere riaperti. Serve in forma sincrona durante il disegno: la copia in memoria
+   si carica all'avvio e si aggiorna a ogni modello salvato. */
+let _tplSig = {};
+const tplSig = key => _tplSig[key] || '';
+// impronte di tutti i modelli presenti (le calcola per quelli caricati prima della v68)
+const _tplImpronta = async b => { try { return (await sha256(b)).slice(0, 12); } catch (e) { return ''; } }; // senza crypto.subtle si resta senza impronta
+async function tplSigTutti() {
+  const cur = (await DB.get('tpl_sig')) || {}; let cambiato = false;
+  for (const t of Object.values(TEMPLATES)) {
+    const b = await DB.get(t.key);
+    if (b && !cur[t.key]) { cur[t.key] = await _tplImpronta(b); cambiato = true; }
+    else if (!b && cur[t.key]) { delete cur[t.key]; cambiato = true; }
+  }
+  if (cambiato) await DB.set('tpl_sig', cur);
+  _tplSig = cur; return cur;
+}
+async function tplSigSalva(key, bytes) {
+  const h = bytes ? await _tplImpronta(bytes) : '';
+  _tplSig = { ...((await DB.get('tpl_sig')) || {}), [key]: h };
+  await DB.set('tpl_sig', _tplSig);
+  return h;
 }
 async function checkTemplate(name, bytes) {
   if (/\.docx$/.test(name)) return hsCheckTemplate(name, bytes);

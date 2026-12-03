@@ -3,8 +3,14 @@
    Testi generici, senza dati reali: il file è pubblico. */
 
 const NOVITA = [
-  { v: 68, data: '2026-12-01', tipo: 'minore', titolo: 'Elenchi: il nome dell’immobile dentro la card',
+  { v: 68, data: '2026-12-03', tipo: 'minore', titolo: 'Report con il modello giusto, elenchi più leggibili',
     voci: [
+      'Quando carichi un modello Word nuovo, i report già generati con quello vecchio diventano ambra: il tasto non riapre più il file di prima, lo rifà con il modello nuovo.',
+      'Nei sopralluoghi HSE anche i testi delle schede contano: se li cambi dopo aver generato il Word, il tasto te lo segnala.',
+      '«Carica su OneDrive» rifà da solo i file che non sono più aggiornati, con il modello e i dati attuali, e sostituisce quelli caricati prima. I documenti mai generati restano da generare.',
+      'Le foto scattate su un altro dispositivo si recuperano da OneDrive da sole: non restano più riquadri vuoti e, se una foto non si trova, il Word non parte e Nembo ti dice quale manca.',
+      'Le forme, le frecce e le caselle di testo disegnate nel modello Word restano nel report generato.',
+      'Se un altro dei tuoi dispositivi carica un modello nuovo, Nembo te lo propone: scegli cosa prendere (modelli, nome del tecnico, firma, preferenze) e confermi.',
       'Negli elenchi ordinati per cliente il nome dell’immobile non sta più sopra la card ma dentro, in cima, con il numero delle attività: è lui l’inizio del blocco, e le attività sono le sue righe.',
       'Scorrendo un elenco lungo si distingue prima dove finisce un immobile e dove ne comincia un altro, e ci stanno più attività nella stessa schermata.',
       'I pulsanti e i campi che non puoi ancora usare sono grigi, non solo più chiari: si riconoscono anche al sole.',

@@ -9,6 +9,7 @@ async function cfgDati(settings, o = {}) {
   if (o.utente) { const u = await chiaveUtente(true); cfg.utente = { per: u.per, k: u.k }; }
   if (o.firma) { const f = await firmaCifra(firmaTecnico); if (f) cfg.firma = f; }
   for (const t of Object.values(TEMPLATES)) { const b = await DB.get(t.key); if (b) cfg.templates[t.key] = bufToB64(b); }
+  cfg.tplSig = await tplSigTutti(); // impronte dei modelli: gli altri dispositivi capiscono se i loro sono diversi senza scaricare tutto
   return cfg;
 }
 async function exportConfig(settings) {
@@ -27,23 +28,30 @@ async function exportConfig(settings) {
     toast('Configurazione salvata: ' + handle.name);
   } else { downloadBlob(blob, name); toast('Configurazione salvata in Download'); }
 }
+/* Cosa si può prendere da una configurazione (v68): dal file si prende tutto, dall'aggiornamento tra i propri
+   dispositivi si sceglie, perché nome del tecnico, firma e preferenze sono di chi usa quel dispositivo. */
+const CFG_PARTI = [['modelli', 'Modelli'], ['tecnico', 'Nome del tecnico'], ['firma', 'Firma'], ['preferenze', 'Preferenze']];
+const CFG_TECNICO = ['tecnicoNome', 'tecnicoCognome'];
+const CFG_TUTTO = { modelli: true, tecnico: true, firma: true, preferenze: true };
 // carica una configurazione (file o OneDrive). firma: 'ok' ripristinata · 'pin' PIN errato · 'senza' PIN non inserito · '' nessuna firma nel file
-async function applicaConfig(cfg, current, pin) {
+async function applicaConfig(cfg, current, pin, scelte) {
   if (!isObj(cfg) || cfg.app !== 'nembo' || cfg.type !== 'config') throw new Error('il file non è una configurazione di questa app');
+  const sc = scelte || CFG_TUTTO;
   const tpl = {};
-  for (const [name, t] of Object.entries(TEMPLATES)) {
+  if (sc.modelli) for (const [name, t] of Object.entries(TEMPLATES)) {
     if (!cfg.templates || typeof cfg.templates[t.key] !== 'string') continue;
     const buf = b64ToBuf(cfg.templates[t.key]); await checkTemplate(name, buf); tpl[t.key] = buf;
   }
-  for (const [k, b] of Object.entries(tpl)) await DB.set(k, b);
-  const { firmaTecnico, ...incoming } = pulisciImpostazioni(cfg.settings) || {}; // la firma in chiaro non arriva mai da un file
+  for (const [k, b] of Object.entries(tpl)) { await DB.set(k, b); await tplSigSalva(k, b); }
+  const { firmaTecnico, ...letti } = pulisciImpostazioni(cfg.settings) || {}; // la firma in chiaro non arriva mai da un file
+  const incoming = Object.fromEntries(Object.entries(letti).filter(([k]) => CFG_TECNICO.includes(k) ? sc.tecnico : sc.preferenze));
   let firma = current.firmaTecnico || '', esito = '';
-  if (cfg.firma) {
+  if (cfg.firma && sc.firma) {
     if (!pin) esito = 'senza';
     else try { firma = await firmaDecifra(cfg.firma, pin); esito = 'ok'; } catch (e) { esito = 'pin'; }
   }
   const settings = { ...current, ...incoming, firmaTecnico: firma };
-  await chiaveUtenteDaConfig(cfg.utente, settings);
+  if (sc.tecnico) await chiaveUtenteDaConfig(cfg.utente, settings);
   return { settings, nTpl: Object.keys(tpl).length, firma: esito };
 }
 async function importConfig(file, current) {
@@ -60,7 +68,7 @@ async function importConfig(file, current) {
 const CFG_DIR = '_nembo/config/', CFG_PATH = CFG_DIR + 'configurazione.json';
 const cfgSubs = new Set();
 let cfgTimer = null;
-const cfgOdStato = async () => (await DB.get('cfg_od')) || {}; // { ok, last, mese, err, nonOra, firmaRemota }
+const cfgOdStato = async () => (await DB.get('cfg_od')) || {}; // { ok, last, mese, err, nonOra, firmaRemota, visto, vistoM }
 async function cfgOdSet(p) { const s = { ...(await cfgOdStato()), ...p }; await DB.set('cfg_od', s); cfgSubs.forEach(f => f(s)); return s; }
 function useCfgOd() {
   const [s, setS] = useState({});
@@ -89,6 +97,31 @@ async function cfgSuOneDrive() {
   if (st.mese !== mese) await OD.putRaw(CFG_DIR + 'configurazione_' + mese + '.json', blob, 'application/json');
   await cfgOdSet({ ok: true, last: cfg.savedAt, mese, err: '' });
   return true;
+}
+/* Allineamento tra i propri dispositivi (v68): se su OneDrive c'è una configurazione più recente con modelli
+   diversi da quelli di questo dispositivo, Nembo lo propone e si sceglie cosa prendere. Il file si scarica solo
+   quando è cambiato davvero (si guarda prima la data dell'elemento), perché contiene anche i modelli. */
+async function cfgModelliNuovi(cfg) {
+  const mio = await tplSigTutti(); const out = [];
+  for (const [name, t] of Object.entries(TEMPLATES)) {
+    const b64 = (cfg.templates || {})[t.key]; if (typeof b64 !== 'string') continue;
+    const sig = ((cfg.tplSig || {})[t.key]) || await _tplImpronta(b64ToBuf(b64));
+    if (sig !== mio[t.key]) out.push(t.label || name);
+  }
+  return out;
+}
+async function cfgControllaRemota() {
+  if (!OD.account || !navigator.onLine || _settings.cfgOd === false) return null;
+  const st = await cfgOdStato();
+  if (!st.ok) return null; // dispositivo non ancora collegato: se ne occupa il ripristino al primo avvio
+  const l = await OD.list(CFG_DIR).catch(() => null); if (!l) return null;
+  const f = l.find(x => x.name === 'configurazione.json'); if (!f) return null;
+  if (st.vistoM === f.lastModifiedDateTime) return null;
+  const cfg = await cfgDaOneDrive().catch(() => null);
+  if (!cfg || !cfg.savedAt || cfg.savedAt === st.last) { await cfgOdSet({ vistoM: f.lastModifiedDateTime }); return null; }
+  const modelli = await cfgModelliNuovi(cfg);
+  if (!modelli.length) { await cfgOdSet({ vistoM: f.lastModifiedDateTime }); return null; }
+  return { cfg, modelli, m: f.lastModifiedDateTime };
 }
 function cfgOdSchedule(ms = 5000) {
   clearTimeout(cfgTimer);
@@ -125,6 +158,46 @@ function CfgRestoreSheet({ cfg, settings, setSettings, onTemplates, avvio, onClo
       <div class="stack mt-4">
         <button class="btn pri block" disabled=${busy} onClick=${go}>${busy ? html`<div class="spin" />` : ''} Ripristina</button>
         <button class="btn block" disabled=${busy} onClick=${nonOra}>Non ora</button>
+      </div>
+    </div></div></div>`;
+}
+/* Aggiornamento dall'altro dispositivo (v68): si sceglie cosa prendere e si conferma. */
+function CfgAggiornaSheet({ nuova, settings, setSettings, onTemplates, onClose }) {
+  useBackClose(onClose);
+  const { cfg, modelli, m } = nuova;
+  const [sc, setSc] = useState({ modelli: true, tecnico: false, firma: false, preferenze: false });
+  const [pin, setPin] = useState(''); const [busy, setBusy] = useState(false);
+  const quando = cfg.savedAt ? quandoIt(cfg.savedAt) : '';
+  const niente = !CFG_PARTI.some(([k]) => sc[k]);
+  const chiudi = async () => { await cfgOdSet({ vistoM: m, visto: cfg.savedAt }); onClose(); };
+  const go = async () => {
+    if (sc.firma && cfg.firma && pin && !pinOk(pin)) { toast('Il PIN ha 6 cifre'); return; }
+    setBusy(true);
+    try {
+      const res = await applicaConfig(cfg, settings, pin, sc);
+      await cfgOdSet({ vistoM: m, visto: cfg.savedAt, err: '' });
+      setSettings(res.settings); onTemplates && onTemplates();
+      toast(res.firma === 'pin' ? 'PIN non corretto: la firma non è stata aggiornata, il resto sì.'
+        : res.nTpl ? `Aggiornati ${res.nTpl === 1 ? 'il modello' : res.nTpl + ' modelli'}` : 'Configurazione aggiornata');
+      onClose();
+    } catch (e) { fail('Configurazione non aggiornata', e); }
+    setBusy(false);
+  };
+  return html`<div class="sheet-ov" onClick=${e => e.target === e.currentTarget && chiudi()}><div class="sheet" role="dialog" aria-label="Aggiornamento dalla configurazione">
+    <div class="sheet-grab"></div>
+    <div class="sheet-nav"><button class="btn link" onClick=${chiudi}>Non ora</button><b>Modelli aggiornati</b><span></span></div>
+    <div class="sheet-body">
+      <p class="lead lead-gap">Su OneDrive c'è una configurazione più recente${quando ? ' del ' + quando : ''}, salvata da un altro dei tuoi dispositivi. Scegli cosa prendere.</p>
+      <div class="card tight">
+        <div class="lock">${modelli.length === 1 ? 'Modello diverso da quello qui' : 'Modelli diversi da quelli qui'}: ${modelli.join(', ')}</div>
+        ${CFG_PARTI.map(([k, l]) => html`<label class="fg-sw" key=${k}><span><b class="fw-6">${l}</b></span>
+          <${Toggle} on=${!!sc[k]} label=${l} set=${v => setSc(x => ({ ...x, [k]: v }))} /></label>`)}
+      </div>
+      ${sc.firma && cfg.firma && html`<div class="card tight mt-2"><label class="fld"><span>PIN della firma</span>
+        <input type="password" inputmode="numeric" autocomplete="off" maxlength="6" value=${pin} onInput=${e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} /></label></div>`}
+      <div class="stack mt-4">
+        <button class="btn pri block" disabled=${busy || niente} onClick=${go}>${busy ? html`<div class="spin" />` : ''} Aggiorna</button>
+        <button class="btn block" disabled=${busy} onClick=${chiudi}>Non ora</button>
       </div>
     </div></div></div>`;
 }

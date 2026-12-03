@@ -175,6 +175,7 @@ function App() {
   const [novita, setNovita] = useState(null);
   const [benvenuto, setBenvenuto] = useState(false);
   const [cfgRemota, setCfgRemota] = useState(null); // configurazione su OneDrive da proporre al primo avvio
+  const [cfgNuova, setCfgNuova] = useState(null); // configurazione più recente di un altro dispositivo, con modelli diversi (v68)
   const [syncErr, setSyncErr] = useState(null);
   const [, odTick] = useState(0);
   useEffect(() => OD.subscribe(() => odTick(x => x + 1)), []);
@@ -183,6 +184,7 @@ function App() {
     const rs = await DB.all(); setRecords(rs);
     const s = await DB.get('settings'); const st = { ...DEFAULT_SETTINGS, ...(s || {}) }; setSettingsState(st); _settings = st;
     setLastBackup(await DB.get('lastBackup'));
+    await tplSigTutti().catch(e => console.warn('impronte dei modelli', e));
     const t = await Promise.all(Object.values(TEMPLATES).filter(x => x.bu === 'ambiente' && !x.xlsx).map(x => DB.get(x.key)));
     setTplOk(t.every(Boolean));
     OD.init(st).catch(e => console.warn('OneDrive', e));
@@ -206,7 +208,12 @@ function App() {
     if (!ready || !odAcc) return; let alive = true;
     (async () => {
       const st = await cfgOdStato();
-      if (st.ok) { cfgOdSchedule(8000); return; }
+      if (st.ok) {
+        cfgOdSchedule(8000);
+        // un altro dispositivo ha caricato modelli diversi: lo propone qui, dopo il primo giro di sincronizzazione
+        setTimeout(() => cfgControllaRemota().then(x => alive && x && setCfgNuova(x)).catch(e => console.warn('configurazione', e)), 12000);
+        return;
+      }
       if (_settings.cfgOd === false || !navigator.onLine) return;
       const c = await cfgDaOneDrive().catch(() => null); if (!alive) return;
       if (c) { if (!st.nonOra) setCfgRemota(c); }
@@ -469,6 +476,7 @@ function App() {
     <${Progress} />
     <${CameraHost} />
     ${cfgRemota && html`<${CfgRestoreSheet} cfg=${cfgRemota} settings=${settings} setSettings=${setSettings} onTemplates=${reload} avvio=${true} onClose=${() => setCfgRemota(null)} />`}
+    ${cfgNuova && !cfgRemota && !benvenuto && html`<${CfgAggiornaSheet} nuova=${cfgNuova} settings=${settings} setSettings=${setSettings} onTemplates=${reload} onClose=${() => setCfgNuova(null)} />`}
     ${syncErr && html`<${SyncErrSheet} msg=${syncErr.msg} title=${syncErr.title} onClose=${() => setSyncErr(null)}
       onOd=${() => { window.addEventListener('popstate', () => setTimeout(() => go({ v: 'settings', p: 'onedrive' }), 0), { once: true }); setSyncErr(null); }} />`}
     ${novita && !benvenuto && !cfgRemota && html`<${NovitaSheet} list=${novita} go=${go} onClose=${() => setNovita(null)} />`}

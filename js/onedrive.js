@@ -368,6 +368,14 @@ async function odSyncVai(records, settings) {
   let stop = false, wake = null;
   const t0 = Date.now();
   try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  // prima di partire: i documenti già generati ma non più aggiornati si rifanno con il modello e i dati attuali (v68)
+  const aggiornate = [];
+  for (const r0 of records) {
+    const r = await fileRigeneraVecchi(r0, settings);
+    if (r !== r0) { const d = recDest(r.id); if (d) d.up(() => r); else { await DB.put(r); Sync.refresh(); } }
+    aggiornate.push(r);
+  }
+  records = aggiornate;
   const sent = (await DB.get('od_sent')) || {};
   const folders = (await DB.get('od_folders')) || {};
   const plan = [];

@@ -70,6 +70,7 @@ const Sync = (() => {
       const tipo = b.size <= ALLEGATO_MAX ? await tipoFileArrivo(b, meta) : null;
       if (!tipo) { scartati++; continue; }
       await DB.putBlob({ id, blob: new Blob([b], { type: tipo }), type: tipo, name: String(meta.name || '').slice(0, 200) });
+      _odMancanti.delete(id); // arrivata adesso: le schermate possono richiederla
       sent[id] = 1;
     }
     return missing;
@@ -87,6 +88,9 @@ const Sync = (() => {
         await OD.token({ silent: true });
         chiavePubblica().catch(e => console.warn('chiave', e)); // chiave pubblica di questo dispositivo, per riconoscerne i backup
         const st = await kv('sync_state', {}), sent = await kv('sync_blobs', {}), del = await kv('sync_del', {});
+        // attività arrivate con qualche foto non ancora caricata dall'altro dispositivo: si riprovano a ogni giro (v68)
+        const attesa = await kv('sync_attesa', {});
+        const prendi = async remote => { const m = await pullBlobs(remote, sent); const rid = remote.record.id; if (m) attesa[rid] = Date.now(); else delete attesa[rid]; esito.mancanti += m; };
         // 1. eliminazioni fatte qui
         for (const [id, t] of Object.entries(del)) {
           await OD.putRaw(REC + id + '.json', new Blob([JSON.stringify({ app: 'nembo', kind: 'sync', version: 1, deleted: true, id, deletedAt: t })], { type: 'application/json' }), 'application/json');
@@ -101,7 +105,7 @@ const Sync = (() => {
         for (const f of remoteList) {
           const id = f.name.replace(/\.json$/, '');
           const s0 = st[id];
-          if (s0 && s0.m === f.lastModifiedDateTime) continue; // già visto
+          if (s0 && s0.m === f.lastModifiedDateTime && !attesa[id]) continue; // già visto (se mancano file si riprova)
           if (arch[id] && !byId[id]) { st[id] = { ...(s0 || {}), m: f.lastModifiedDateTime }; continue; } // tolta da questo dispositivo: resta su OneDrive
           if (id === busyId) { esito.rinviate++; continue; }
           set({ text: 'Scarico ' + id });
@@ -120,18 +124,18 @@ const Sync = (() => {
           const [R] = pulisciRecord(remote.record); if (!R || R.id !== id) { scartati++; continue; }
           const rV = R.updatedAt || 0;
           if (!L) {
-            esito.mancanti += await pullBlobs(remote, sent);
+            await prendi(remote);
             await DB.put(R); byId[id] = R; esito.giu++; changed = true;
           } else if ((L.updatedAt || 0) === rV) {
-            // uguali: niente da fare
+            if (attesa[id]) await prendi(remote); // stessa versione, mancavano dei file: riprovo solo quelli
           } else {
             const lChanged = base == null || (L.updatedAt || 0) > base, rChanged = base == null || rV > base;
             if (rChanged && !lChanged) {
-              esito.mancanti += await pullBlobs(remote, sent);
+              await prendi(remote);
               await DB.put(R); byId[id] = R; esito.giu++; changed = true;
             } else if (rChanged && lChanged) {
               // conflitto: vince la più recente, l'altra diventa una copia
-              esito.mancanti += await pullBlobs(remote, sent);
+              await prendi(remote);
               const when = new Date().toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
               if (rV > (L.updatedAt || 0)) {
                 const c = await copia(L, `Versione di questo dispositivo, sostituita il ${when} da una modifica più recente`);
@@ -148,7 +152,7 @@ const Sync = (() => {
           }
           st[id] = { v: rV, m: f.lastModifiedDateTime };
         }
-        await DB.set('sync_state', st); await DB.set('sync_blobs', sent);
+        await DB.set('sync_state', st); await DB.set('sync_blobs', sent); await DB.set('sync_attesa', attesa);
         if (changed || esito.copie.length) recSubs.forEach(fn => fn());
         // 3. cosa va su
         const toPush = Object.values(byId).filter(r => !r._new && r.id !== busyId && (!st[r.id] || st[r.id].deleted || (r.updatedAt || 0) > (st[r.id].v || 0)));
@@ -164,7 +168,7 @@ const Sync = (() => {
         set({ phase: 'ok', last, text: parts.length ? parts.join(', ') : 'Tutto aggiornato', done: 0, total: 0 });
         if (esito.copie.length) notify('warn', 'Sincronizzazione: ' + (esito.copie.length === 1 ? 'un’attività era cambiata su due dispositivi' : esito.copie.length + ' attività erano cambiate su due dispositivi'), {
           detail: 'È rimasta la modifica più recente; l\'altra versione è stata salvata come copia. Controllale e cancella quella che non serve.', items: esito.copie });
-        if (esito.mancanti) notify('warn', `Sincronizzazione: ${esito.mancanti} file non trovati su OneDrive`, { detail: 'Le attività sono arrivate, ma alcune foto o allegati non erano ancora stati caricati dall\'altro dispositivo. Riapri Nembo su quel dispositivo con la rete attiva.' });
+        if (esito.mancanti) notify('warn', `Sincronizzazione: ${esito.mancanti} file non ancora su OneDrive`, { detail: 'Le attività sono arrivate, ma alcune foto o allegati non erano ancora stati caricati dall\'altro dispositivo. Riapri Nembo su quel dispositivo con la rete attiva: Nembo li riprende da solo al giro dopo.' });
         if (scartati) notify('warn', `Sincronizzazione: ${scartati === 1 ? '1 elemento scartato' : scartati + ' elementi scartati'} dai controlli`, { detail: 'Attività o file arrivati da OneDrive con contenuto non valido o di tipo non ammesso: non sono stati salvati su questo dispositivo.' });
         state.notified = false; // il prossimo errore automatico torna nelle Notifiche
         if (opts.manual) toast(parts.length ? 'Sincronizzato: ' + parts.join(', ') : 'Tutto già sincronizzato');
@@ -199,8 +203,22 @@ const Sync = (() => {
     get state() { return { ...state }; },
     subscribe(f) { subs.add(f); return () => subs.delete(f); },
     onRecords(f) { recSubs.add(f); return () => recSubs.delete(f); },
+    refresh() { recSubs.forEach(f => f()); }, // attività cambiata fuori dalle schermate (es. file rigenerato all'invio)
   };
 })();
+
+/* File singolo ripreso da OneDrive (v68): lo usa getBlobOd quando una foto non è su questo dispositivo,
+   così le schermate e i Word non restano senza immagini mentre si aspetta il giro di sincronizzazione. */
+const SYNC_BLOBS_DIR = '_nembo/blobs/';
+async function syncBlobDaOneDrive(id) {
+  if (!OD.account || !navigator.onLine || !/^b_[A-Za-z0-9_]{1,60}$/.test(id)) return null;
+  const b = await OD.getRaw(SYNC_BLOBS_DIR + id); if (!b) return null;
+  const tipo = b.size <= ALLEGATO_MAX ? await tipoFileArrivo(b) : null; if (!tipo) return null;
+  const rec = { id, blob: new Blob([b], { type: tipo }), type: tipo, name: '' };
+  await DB.putBlob(rec);
+  const sent = (await DB.get('sync_blobs')) || {}; sent[id] = 1; await DB.set('sync_blobs', sent);
+  return rec;
+}
 
 function useSync() {
   const [s, setS] = useState(Sync.state);

@@ -168,7 +168,7 @@ async function schedaCampioniXlsx(r, k, s) {
 /* ---------------- Word: riepilogo campioni ---------------- */
 // foto ridotte per contenere il peso del documento
 async function photoForDoc(id, maxSide = 1100) {
-  const b = await DB.getBlob(id); if (!b) return null;
+  const b = await getBlobOd(id); if (!b) return null;
   const bmp = await createImageBitmap(b.blob);
   const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);

@@ -38,6 +38,7 @@ Dove viaggiano: IndexedDB del dispositivo; OneDrive aziendale dell'utente (carte
 | Record in ingresso | tipi ammessi, id validi, niente `__proto__`/`constructor`, foto solo data URI PNG/JPEG, massimo 20 MB; elenchi di foto solo con id di testo (oggetti `{ id, … }` solo in `foto` dei sopralluoghi HSE); note HSE (`noteSop`) con campi di testo e tag di testo | `pulisciRecord` |
 | Impostazioni in ingresso | campi noti e tipi corretti, firma mai da file | `pulisciImpostazioni`, `applicaConfig` |
 | Modelli | PDF e Word verificati (campi e segnaposto attesi) | `checkTemplate` |
+| File ripresi da OneDrive (v68) | un'immagine mancante sul dispositivo si scarica da `_nembo/blobs/` solo con id valido, entro 60 MB e con il tipo reale letto dai primi byte, come nella sincronizzazione | `getBlobOd`, `syncBlobDaOneDrive` |
 | Backup | impronta SHA-256 di ogni file; `firma.json` con chiave ECDSA P-256 del dispositivo (privata non esportabile) e firma del codice utente | `buildZip`, `firmaBackup`, `importZip` |
 | Fogli firme | impronta SHA-256 dei dati nel PDF alla chiusura | `improntaFoglio` |
 | OneDrive | percorsi interni solo sotto `_nembo/`, senza `..`; nessuna cancellazione; 60 MB per file (2 GB per i backup, a blocchi) | `onedrive.js` (`okSync`, `putRaw`) |

@@ -398,9 +398,11 @@ Stati calcolati, non salvati: `avanzDi` (v63), `radonStato`, `attAperta`, `photo
 | `lastBackup`, `notifiche` (ultime 200), `novita_vista`, `benvenuto_visto`, `hs_frasi` | stato dell'app |
 | `od_synced`, `od_sent`, `od_folders`, `od_files`, `od_log` | caricamento su OneDrive |
 | `sync_state`, `sync_blobs`, `sync_del`, `sync_last` | sincronizzazione |
+| `sync_attesa` | `{ id attività: istante }`: attività arrivate con dei file non ancora su OneDrive, da riprovare al giro dopo (v68) |
+| `tpl_sig` | `{ chiave del modello: impronta }`: entra nell'impronta dei file generati (v68) |
 | `chiave_dispositivo`, `chiave_pubblicata`, `chiave_utente`, `chiavi_note` | firma dei backup (chiave privata non esportabile) |
 | `archiviate` | attività tolte dal dispositivo e ancora su OneDrive (v49) |
-| `cfg_od` | configurazione su OneDrive: `{ ok, last, mese, err, nonOra, firmaRemota }` (v51) |
+| `cfg_od` | configurazione su OneDrive: `{ ok, last, mese, err, nonOra, firmaRemota, visto, vistoM }` (v51; `visto` e `vistoM` dalla v68: ultima configurazione di un altro dispositivo già proposta) |
 | `cfg_pin` | sale e chiave AES non esportabile ricavata dal PIN (v51) |
 
 `localStorage`: `nembo_style`, `nembo_mode`, `nembo_nav`, `nembo_onb`, `nembo_tips`, `nembo_tab_<tipo>`, `nembo_ag_v`, `nembo_cam_serie`, `nembo_video_ris` (`480` | `720` | `1080`, v61), `nembo_solo_penna`, `nembo_vibra` (`off` = vibrazioni spente, v59; assente = accese), cache di MSAL.
@@ -485,6 +487,7 @@ OneDrive › App › <nome dell'app in Entra ID>/
 { "app": "nembo", "type": "config", "version": 1, "createdAt": "2026-11-10T09:00:00.000Z",
   "settings": { "tecnicoNome": "Luca", "tecnicoCognome": "Bianchi", "livelloRif": 300, "msClientId": "00000000-0000-0000-0000-000000000000" },
   "templates": { "tpl_radon": "<base64>", "tpl_scheda": "<base64>" },
+  "tplSig": { "tpl_radon": "<impronta>", "tpl_scheda": "<impronta>" },
   "utente": { "per": "…", "k": "…" } }
 ```
 `utente` (codice utente) è solo nel file esportato. La copia su OneDrive non ha `utente` e ha `firma` cifrata: `{ "alg": "PBKDF2-SHA256/AES-GCM", "iter": 310000, "salt": "…", "iv": "…", "ct": "…" }`.

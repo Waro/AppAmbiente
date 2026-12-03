@@ -4,7 +4,17 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Nem
 
 ## [Non rilasciato]
 
-## [nembo-v68] — 2026-12-01
+## [nembo-v68] — 2026-12-03
+
+### Corretto
+- **Impronta dei file generati** (`fileSig`, `FILE_SKIP_HS` in `js/file.js`): comprende l'impronta del modello caricato (`tplSig`, nuova chiave kv `tpl_sig` scritta da `tplSigSalva` e `tplSigTutti` in `js/core.js`, aggiornata da Impostazioni → Modelli, dal ripristino del backup e dalla configurazione) e, nei sopralluoghi HSE, la chiave `schede`, che lì è il contenuto del report e non il registro delle schede congelate delle DDA. Prima il tasto restava verde dopo un cambio di modello o dopo il sopralluogo e riapriva il file generato in precedenza.
+- **Paragrafi con forme nel modello Word** (`hsParaInizio`, `hsParaFine`, `hsRunList`, `hsHealPara` in `js/hs-word.js`): i confini del paragrafo tengono conto dei paragrafi annidati nelle caselle di testo delle forme, e i run con `w:drawing`, `w:pict` o `mc:AlternateContent` del paragrafo sostituito si riportano nel primo paragrafo generato (`hsPara().dis`). Prima le forme ancorate ai paragrafi dei segnaposto sparivano e un segnaposto spezzato dentro un paragrafo con forme non veniva ricomposto.
+- **Foto non presenti sul dispositivo** (`getBlobOd` in `js/core.js`, `syncBlobDaOneDrive` in `js/sync.js`): le immagini mancanti si riprendono da `_nembo/blobs/` e si salvano in locale; le usano `blobUrl`, `creaThumb`, `hsImage`, `photoForDoc` e `fotoMail`. `hsFotoMancanti` ferma la generazione del Word HSE con l'elenco delle foto che non si trovano, invece di lasciare celle vuote senza avviso.
+- **Sincronizzazione, file non ancora caricati** (`sync_attesa` in `js/sync.js`): un'attività arrivata mentre mancavano delle immagini resta in coda e le riprende ai giri successivi, anche se la sua versione non cambia.
+
+### Aggiunto
+- **Rigenerazione all'invio** (`fileRigeneraVecchi` in `js/file.js`, chiamata da `odSyncVai`): «Carica su OneDrive» rifà i documenti già generati che risultano ambra, con il modello e i dati attuali, e sostituisce lo stesso file senza creare una revisione nuova; l'attività aperta si aggiorna tramite `recDest` (`js/core.js`) o `Sync.refresh()`. I documenti mai generati non vengono creati dall'invio.
+- **Allineamento dei modelli tra i propri dispositivi** (`cfgControllaRemota`, `cfgModelliNuovi`, `CfgAggiornaSheet` in `js/config.js`): la configurazione su OneDrive porta anche `tplSig`; se la copia remota è più recente e ha modelli diversi, Nembo lo propone e si sceglie cosa prendere (modelli, nome del tecnico, firma, preferenze) con conferma. `applicaConfig` accetta le scelte; `cfg_od` tiene `visto` e `vistoM`.
 
 ### Modificato
 - **Elenchi delle attività** (`ElencoRec` in `js/core.js`): con l'ordine per cliente il nome dell'immobile passa da `.grp-site` sopra la card a `.list-h` dentro la card (il componente «Elenco con titolo» della v56), con il numero delle attività; le card dei gruppi prendono `--gap` di respiro (`.elenco-rec .list`). Una card per immobile, non una per attività: le righe e i loro filetti non cambiano.

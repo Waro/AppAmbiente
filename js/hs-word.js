@@ -30,37 +30,98 @@ async function hsZip(files) {
 }
 const dec8 = u => new TextDecoder().decode(u), enc8 = t => new TextEncoder().encode(t);
 const xe = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
-// Word a volte spezza un segnaposto su più run (correttore, formattazione): lo ricompongo nel primo run
+/* Word a volte spezza un segnaposto su più run (correttore, formattazione): lo ricompongo nel primo run.
+   Si guardano solo i run di primo livello senza disegni: il testo dentro le caselle di testo delle forme resta dov'è (v68). */
+const HS_DIS = /<w:drawing|<w:pict|<mc:AlternateContent/;
+function hsHealPara(p) {
+  if (p.indexOf('@') < 0) return p;
+  const runs = hsRunList(p).filter(r => !HS_DIS.test(r));
+  if (!runs.length) return p;
+  const testoDi = r => (r.match(/<w:t(?: [^>]*)?>[^<]*<\/w:t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join('');
+  const txt = runs.map(testoDi).join('');
+  const want = txt.match(/@@[A-Z0-9_:]+@@/g) || [];
+  if (!want.length || want.every(k => p.indexOf(k) >= 0)) return p;
+  let primo = true, out = '', pos = 0;
+  for (const r of runs) {
+    const i = p.indexOf(r, pos); if (i < 0) continue;
+    out += p.slice(pos, i) + r.replace(/(<w:t(?: [^>]*)?>)[^<]*(<\/w:t>)/g, (m, a, b) => { if (primo) { primo = false; return '<w:t xml:space="preserve">' + txt + b; } return a + b; });
+    pos = i + r.length;
+  }
+  return out + p.slice(pos);
+}
 function hsHeal(x) {
-  return x.replace(/<w:p\b(?:(?!<w:p\b)[\s\S])*?<\/w:p>/g, p => {
-    if (p.indexOf('@') < 0) return p;
-    const txt = (p.match(/<w:t(?: [^>]*)?>[^<]*<\/w:t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join('');
-    const want = txt.match(/@@[A-Z0-9_:]+@@/g) || [];
-    if (!want.length || want.every(k => p.indexOf(k) >= 0)) return p;
-    let first = true;
-    return p.replace(/(<w:t(?: [^>]*)?>)[^<]*(<\/w:t>)/g, (m, a, b) => { if (first) { first = false; return '<w:t xml:space="preserve">' + txt + b; } return a + b; });
-  });
+  let out = '', p = 0;
+  for (;;) {
+    const a = x.indexOf('<w:p', p);
+    if (a < 0) return out + x.slice(p);
+    const ch = x.charAt(a + 4);
+    if (ch !== '>' && ch !== ' ') { out += x.slice(p, a + 4); p = a + 4; continue; }
+    const e = hsParaFine(x, a + 4);
+    if (e < 0) return out + x.slice(p);
+    out += x.slice(p, a) + hsHealPara(x.slice(a, e));
+    p = e;
+  }
 }
 // testo semplice al posto del segnaposto (anche dentro una frase); le righe diventano a capo
 function hsFill(x, key, text, once) {
   const v = xe(text == null ? '' : text).split('\n').join('</w:t><w:br/><w:t xml:space="preserve">');
   return once ? x.replace('@@' + key + '@@', v) : x.split('@@' + key + '@@').join(v);
 }
-// confini del paragrafo che contiene il segnaposto
+/* Run di primo livello di un paragrafo (i run dentro le caselle di testo restano dentro il loro). */
+function hsRunList(p) {
+  const out = []; const re = /<w:r(?:\s[^>]*)?>|<\/w:r>/g;
+  let m, inizio = -1, liv = 0;
+  while ((m = re.exec(p))) {
+    if (m[0] === '</w:r>') { liv--; if (liv === 0 && inizio >= 0) { out.push(p.slice(inizio, m.index + 6)); inizio = -1; } }
+    else { if (liv === 0) inizio = m.index; liv++; }
+  }
+  return out;
+}
+/* Confini del paragrafo che contiene il segnaposto. I paragrafi non si annidano, ma le caselle di testo delle forme
+   disegnate in Word contengono paragrafi propri: si tiene il conto delle aperture e delle chiusure, altrimenti il
+   paragrafo verrebbe tagliato dentro la forma e il documento uscirebbe rotto o senza la forma (v68). */
+function hsParaInizio(x, i) {
+  let s = i, chiusi = 0;
+  for (;;) {
+    const a = x.lastIndexOf('<w:p', s - 1); if (a < 0) return -1;
+    const c = x.lastIndexOf('</w:p>', s - 1);
+    if (c > a) { chiusi++; s = c; continue; }
+    const ch = x.charAt(a + 4);
+    if (ch !== '>' && ch !== ' ') { s = a; continue; } // <w:pPr, <w:pict…
+    if (!chiusi) return a;
+    chiusi--; s = a;
+  }
+}
+function hsParaFine(x, i) {
+  let p = i, aperti = 0;
+  for (;;) {
+    const c = x.indexOf('</w:p>', p); if (c < 0) return -1;
+    const a = x.indexOf('<w:p', p);
+    if (a >= 0 && a < c) { const ch = x.charAt(a + 4); p = a + 4; if (ch === '>' || ch === ' ') aperti++; continue; }
+    if (!aperti) return c + 6;
+    aperti--; p = c + 6;
+  }
+}
 function hsPara(x, key) {
   const i = x.indexOf('@@' + key + '@@'); if (i < 0) return null;
-  let s = i; for (;;) { s = x.lastIndexOf('<w:p', s - 1); if (s < 0) return null; const c = x.charAt(s + 4); if (c === '>' || c === ' ') break; }
-  const e = x.indexOf('</w:p>', i) + 6;
+  const s = hsParaInizio(x, i); if (s < 0) return null;
+  const e = hsParaFine(x, i); if (e < 0) return null;
   const para = x.slice(s, e);
-  const ppr = (para.match(/<w:pPr>[\s\S]*?<\/w:pPr>/) || [''])[0];
+  const head = (para.match(/^<w:p\b[^>]*>/) || ['<w:p>'])[0];
+  // solo il pPr del paragrafo stesso: quello di una casella di testo non è suo
+  const ppr = (para.slice(head.length).match(/^<w:pPr>[\s\S]*?<\/w:pPr>/) || [''])[0];
   const before = para.slice(0, para.indexOf('@@' + key + '@@'));
   const rs = before.lastIndexOf('<w:r>') >= 0 || before.lastIndexOf('<w:r ') >= 0 ? Math.max(before.lastIndexOf('<w:r>'), before.lastIndexOf('<w:r ')) : -1;
   const rpr = rs >= 0 ? ((before.slice(rs).match(/<w:rPr>[\s\S]*?<\/w:rPr>/) || [''])[0]) : '';
-  return { s, e, ppr, rpr, head: (para.match(/^<w:p\b[^>]*>/) || ['<w:p>'])[0] };
+  // disegni del modello ancorati a questo paragrafo (forme, frecce, caselle di testo): il paragrafo viene rifatto,
+  // quindi i loro run si riportano nel primo paragrafo generato, altrimenti sparirebbero dal Word (v68)
+  const dis = hsRunList(para).filter(rn => /<w:drawing|<w:pict|<mc:AlternateContent/.test(rn) && rn.indexOf('@@' + key + '@@') < 0).join('');
+  return { s, e, ppr, rpr, dis, head };
 }
 function hsReplacePara(x, key, xml) {
   const p = hsPara(x, key); if (!p) return x;
-  return x.slice(0, p.s) + (xml || p.head + p.ppr + '</w:p>') + x.slice(p.e);
+  const vuoto = p.head + p.ppr + p.dis + '</w:p>';
+  return x.slice(0, p.s) + (xml ? (p.dis ? vuoto : '') + xml : vuoto) + x.slice(p.e);
 }
 function hsRpr(rpr, color) {
   let inner = (rpr || '').replace(/^<w:rPr>/, '').replace(/<\/w:rPr>$/, '').replace(/<w:color\b[^>]*\/>/g, '');
@@ -76,7 +137,7 @@ function hsFillBlock(x, key, text, base, opt = {}) {
   const p = hsPara(x, key); if (!p) return x;
   const lines = opt.grigio === false ? String(text || '').split('\n').map(t => ({ t, old: false })) : hsDiff(text, base);
   if (opt.extra) lines.push(...opt.extra);
-  let out = '';
+  let out = '', primo = true;
   lines.forEach(L => {
     let t = L.t, ppr = p.ppr;
     const bm = t.match(/^(\s*)[•\-*]\s+(.*)$/);
@@ -90,9 +151,9 @@ function hsFillBlock(x, key, text, base, opt = {}) {
     }
     const rp = hsRpr(p.rpr, !L.old && opt.grigio !== false ? HS_ROSSO : null);
     const runs = t.split('\t').map((piece, j) => (j ? '<w:r>' + rp + '<w:tab/></w:r>' : '') + (piece ? '<w:r>' + (L.b ? rp.replace('<w:rPr>', '<w:rPr><w:b/>') || '<w:rPr><w:b/></w:rPr>' : rp) + '<w:t xml:space="preserve">' + xe(piece) + '</w:t></w:r>' : '')).join('');
-    out += p.head + ppr + runs + '</w:p>';
+    out += p.head + ppr + (primo ? p.dis : '') + runs + '</w:p>'; primo = false;
   });
-  if (!out) out = p.head + p.ppr + '</w:p>';
+  if (!out) out = p.head + p.ppr + p.dis + '</w:p>';
   return x.slice(0, p.s) + out + x.slice(p.e);
 }
 // riga di tabella che contiene il segnaposto, ripetuta per ogni elemento
@@ -134,7 +195,7 @@ function hsImgRun(ctx, rid, w, h, maxCx, maxCy) {
 }
 // immagine salvata nell'app → byte JPEG e dimensioni; ratio = porta al rapporto indicato aggiungendo bordi bianchi
 async function hsImage(id, ratio, crop) {
-  const b = id && await DB.getBlob(id); if (!b) return null;
+  const b = id && await getBlobOd(id); if (!b) return null;
   const bmp = await createImageBitmap(b.blob);
   try {
     let W = bmp.width, H = bmp.height, sx = 0, sy = 0, sw = W, sh = H, dx = 0, dy = 0;
@@ -413,11 +474,28 @@ async function hsBuildSintetico(r, settings, tpl, opt = {}) {
   hsFinish(ctx, x, { NOME: r.sito, REVISIONE: m.revisione, EMISSIONE: emis });
   return hsZip(files);
 }
-async function hsBuildDocx(r, settings, opt) {
+/* Foto del report che non sono su questo dispositivo (v68): si riprendono da OneDrive prima di compilare.
+   Senza questo controllo le celle restavano vuote senza un avviso e il Word usciva con le sole foto presenti. */
+async function hsFotoMancanti(r, onStep) {
+  const foto = hsFotoReport(r), out = [];
+  for (const [i, p] of foto.entries()) {
+    onStep && onStep(i + 1, foto.length);
+    if (!(await getBlobOd(p.id))) out.push(i + 1);
+  }
+  return out;
+}
+async function hsBuildDocx(r, settings, opt = {}) {
   if (r.aNote) r = hsNoteAOld(r); // sopralluogo a note: si compila come un report del formato scelto
   const t = TEMPLATES[r.formato === 'sintetico' ? 'hs_sintetico.docx' : 'hs_esteso.docx'];
   const tpl = await DB.get(t.key);
   if (!tpl) throw new Error('carica prima il "' + t.label + '" in Impostazioni → Modelli');
+  const mancanti = await hsFotoMancanti(r, (n, tot) => _progress({ title: 'Preparo il Word', text: `Controllo le foto ${n} di ${tot}`, done: n, total: tot }));
+  if (mancanti.length) {
+    const uno = mancanti.length === 1;
+    throw new Error(`${uno ? 'La foto' : 'Le foto'} ${mancanti.join(', ')} ${uno ? 'non è' : 'non sono'} su questo dispositivo`
+      + (navigator.onLine ? (uno ? ' e non si trova su OneDrive' : ' e non si trovano su OneDrive') : ' e sei offline')
+      + `. Apri Nembo con la rete attiva sul dispositivo dove ${uno ? "l'hai scattata" : 'le hai scattate'}, aspetta la sincronizzazione e riprova: il Word uscirebbe senza.`);
+  }
   return r.formato === 'sintetico' ? hsBuildSintetico(r, settings, tpl, opt) : hsBuildEsteso(r, settings, tpl, opt);
 }
 // controllo del modello caricato

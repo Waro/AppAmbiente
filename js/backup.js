@@ -294,7 +294,7 @@ function Backup({ records, all, settings, reload, lastBackup }) {
       if ((res.settings || hasTpl) && confirm('Il backup contiene anche impostazioni e modelli PDF. Sostituire quelli attuali?')) {
         // i backup su OneDrive non hanno la firma: resta quella del dispositivo
         if (res.settings) { const { firmaTecnico, ...rs } = res.settings; await DB.set('settings', { ...settings, ...rs, ...(firmaTecnico ? { firmaTecnico } : {}) }); }
-        for (const [k, b] of Object.entries(res.templates || {})) await DB.set(k, b);
+        for (const [k, b] of Object.entries(res.templates || {})) { await DB.set(k, b); await tplSigSalva(k, b); }
       }
       const E = res.esito, problemi = [...E.alterati.map(x => x + ' (modificato dopo il backup)'), ...E.fileScartati, ...E.attScartate];
       toast(`Importati: ${res.added} nuovi, ${res.updated} aggiornati, ${res.kept} già presenti${problemi.length ? ` · ${problemi.length} elementi scartati` : ''}`);

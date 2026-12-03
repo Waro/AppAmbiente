@@ -75,7 +75,7 @@ function riepilogoTesto(D, nomi) {
 const escH = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // foto ridotte per la posta (lato lungo 1024 px)
 async function fotoMail(id, maxSide = 1024) {
-  const b = await DB.getBlob(id); if (!b) return null;
+  const b = await getBlobOd(id); if (!b) return null;
   const blob = await shrinkImage(b.blob, maxSide);
   return blob;
 }

@@ -41,10 +41,15 @@ function recDocs(r, s) {
   return D;
 }
 
-// impronta dei dati da cui dipende il documento: se cambia, il tasto diventa ambra
+/* Impronta dei dati da cui dipende il documento: se cambia, il tasto diventa ambra.
+   Dalla v68 comprende anche l'impronta del modello caricato (un modello nuovo rende da rigenerare i file fatti con
+   quello vecchio) e, nei sopralluoghi HSE, i testi delle schede: lì «schede» è il contenuto del report, non il
+   registro delle schede di prelievo congelate delle DDA. */
 const FILE_SKIP = new Set(['updatedAt', 'createdAt', 'files', 'schede', 'congelati', 'tab', '_new', 'stato']);
+const FILE_SKIP_HS = new Set([...FILE_SKIP].filter(k => k !== 'schede'));
 function fileSig(r, d) {
-  const src = JSON.stringify(d.dep ? d.dep() : r, (k, v) => FILE_SKIP.has(k) ? undefined : v) || '';
+  const salta = r.type === 'hs' ? FILE_SKIP_HS : FILE_SKIP;
+  const src = (d.tpl ? tplSig(d.tpl) + '|' : '') + (JSON.stringify(d.dep ? d.dep() : r, (k, v) => salta.has(k) ? undefined : v) || '');
   let h = 2166136261; for (let i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(36);
 }
@@ -71,6 +76,33 @@ async function fileGenerate(r, up, s, d) {
   for (const old of L.slice(0, -1)) if (old.blobId && sent[old.blobId]) await removeBlob(old.blobId);
   if (OD.account && navigator.onLine) fileUpload(r, d, e, blob).catch(err => notify('warn', 'File non caricato su OneDrive: lo carico al prossimo invio', { record: recordTitle(r), detail: err.message, ids: [r.id] }));
   return e;
+}
+/* Invio su OneDrive (v68): i documenti già generati che non sono più aggiornati — modello nuovo o dati cambiati —
+   si rifanno con il modello e i dati attuali e sostituiscono lo stesso file, senza creare una revisione nuova.
+   L'invio continua a non generare documenti mai creati prima. Restituisce l'attività aggiornata. */
+async function fileRigeneraVecchi(r, s) {
+  const docs = recDocs(r, s).filter(d => fileState(r, d) === 'amber');
+  let out = r;
+  for (const d of docs) {
+    if (d.tpl && !(await DB.get(d.tpl))) continue;
+    const L = fileRevs(out, d), last = L[L.length - 1];
+    try {
+      _progress({ title: 'Aggiorno i file', text: d.label, done: 0, total: 1 });
+      const blob = await d.make();
+      const [, ext] = FILE_FMT[d.type];
+      const name = fileName(d, last.rev) + ext;
+      const blobId = await saveFile(new File([blob], name, { type: d.type }));
+      const files = { ...(out.files || {}) };
+      files[d.key] = [...L.slice(0, -1), { t: Date.now(), sig: fileSig(out, d), rev: last.rev, blobId, name }];
+      out = { ...out, files, updatedAt: Date.now() };
+      if (d.after) out = d.after(out);
+      if (last.blobId) await removeBlob(last.blobId);
+    } catch (err) {
+      notify('warn', 'File non aggiornato: ' + d.label, { record: recordTitle(r), detail: err.message, code: errCode(err), ids: [r.id] });
+    }
+  }
+  _progress(null);
+  return out;
 }
 async function fileUpload(r, d, e, blob) {
   const folders = (await DB.get('od_folders')) || {};

@@ -26,6 +26,7 @@ Su un secondo dispositivo collega prima OneDrive: se c'è già la tua configuraz
 | Riepilogo | tocca **Riepilogo** nel blocco blu dei contatori (Campioni, Osservazioni HSE): pannello di sola consultazione con avvisi e stato del caricamento su OneDrive, poi Genera file o Genera report |
 | Fogli firme | scheda Firme o ⋯ Opzioni → Prepara il foglio firme → passa il telefono → Chiudi |
 | Documenti | scheda **File**: in cima i documenti da consultare (Allega PDF, si aprono anche senza rete); sotto i file da generare: grigio da generare, verde generato, ambra da rigenerare |
+| Modelli e file vecchi (v68) | se carichi un modello Word nuovo o cambi i testi dopo aver generato, il file diventa ambra; **Carica su OneDrive** rifà da solo i file ambra con il modello e i dati di adesso. Se una foto del report non è su questo dispositivo, Nembo prova a riprenderla da OneDrive e, se non la trova, ferma la generazione e ti dice quale manca |
 | Consegnare | **Invia a OneDrive** al centro della barra; ⋯ Opzioni → Riepilogo via email |
 | Sopralluogo HSE | + → **Sopralluogo HSE** → Avanti → **Primo sopralluogo** (Esteso o Sintetico lo scegli in Anagrafica o nel Riepilogo, prima di generare il report), oppure Word, JSON o un report in Nembo (periodico) |
 | Osservazioni HSE | scheda **Osservazioni**: appunti in cima; scrivi, detta, fotografa; dai il tag del capitolo e poi quello della sottosezione o voce; tieni premuta un'osservazione (su PC «Seleziona») per taggarne più insieme; la × sulla miniatura elimina la foto |
