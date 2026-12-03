@@ -201,6 +201,11 @@ const OD = (() => {
   // elenco dei file di una cartella: [{ name, size, lastModifiedDateTime }]; cartella assente = []
   async function list(dir) {
     if (!okSync(dir)) throw new Error('percorso non ammesso');
+    return elenco(dir);
+  }
+  // come list, ma anche per le cartelle leggibili delle attività: solo lettura, dentro la cartella dell'app (v68)
+  async function elenco(dir) {
+    if (typeof dir !== 'string' || dir.includes('..')) throw new Error('percorso non ammesso');
     const t = await OD.token({ silent: true });
     let url = `${ROOT}:/${enc(dir.replace(/\/$/, ''))}:/children?$select=name,size,lastModifiedDateTime&$top=999`;
     const out = [];
@@ -234,13 +239,35 @@ const OD = (() => {
     return r.json();
   }
 
+  // percorso finale di un file (segmenti ripuliti ed estensione dal tipo): serve ai controlli prima del caricamento (v68)
+  const percorso = (segments, type) => decodeURIComponent(buildPath(segments, type));
   return {
-    configured, init, login, logout, token, upload, me, sniff, putRaw, list, getRaw,
+    configured, init, login, logout, token, upload, me, sniff, putRaw, list, getRaw, elenco, percorso,
     get account() { return account; },
     get error() { return lastError; },
     subscribe(f) { listeners.add(f); return () => listeners.delete(f); },
   };
 })();
+
+/* Copie su OneDrive (v68): prima di caricare una foto o un allegato si guarda se nella cartella c'è già un file con
+   lo stesso nome e la stessa dimensione. Succede quando un caricamento arriva a destinazione ma la risposta si perde
+   (rete debole): il registro od_sent non viene scritto e al giro dopo OneDrive, che rinomina invece di sostituire,
+   ne farebbe una seconda copia «… 1». L'elenco di ogni cartella si chiede una volta sola per invio. */
+function odElenchiCache() {
+  const m = new Map();
+  return dir => {
+    if (!m.has(dir)) m.set(dir, OD.elenco(dir).then(l => new Map(l.map(f => [f.name, f.size]))).catch(() => new Map()));
+    return m.get(dir);
+  };
+}
+async function odGiaCaricato(leggi, segs, type, size) {
+  try {
+    const path = OD.percorso(segs, type);
+    const i = path.lastIndexOf('/'); if (i < 0) return null;
+    const m = await leggi(path.slice(0, i));
+    return m.get(path.slice(i + 1)) === size ? path : null;
+  } catch (e) { return null; }
+}
 
 /* ---------------- sincronizzazione di un record ---------------- */
 // Foto e allegati: caricati una volta sola (registro per id). PDF e dati.json: sostituiti a ogni invio.
@@ -396,6 +423,7 @@ async function odSyncVai(records, settings) {
     return { done: 0, errors: [] };
   }
   let done = 0, errors = [];
+  const leggiDir = odElenchiCache();
   const show = text => _progress({ title: 'Caricamento su OneDrive', text, done, total: plan.length, onStop: () => { stop = true; } });
   await inParallelo(plan, OD_INSIEME, async it => {
     if (stop) return;
@@ -407,6 +435,8 @@ async function odSyncVai(records, settings) {
         // foto e PDF riconosciuti dal contenuto; Word solo se il controllo degli allegati lo ammette
         type = await OD.sniff(b.blob) || await tipoFileArrivo(b.blob, b).then(t => t === MIME_DOCX ? t : null);
         if (!type) { errors.push({ path: it.folder + '/' + it.segs.join('/'), msg: 'tipo di file non ammesso, saltato', code: 'TIPO' }); done++; return; }
+        const gia = await odGiaCaricato(leggiDir, [it.folder, ...it.segs], type, b.blob.size);
+        if (gia) { sent[it.blobId] = gia; await odSegnaInviato(it.blobId, gia); it._ok = true; done++; return; } // già su OneDrive: non se ne fa una copia
         blob = b.blob; replace = false;
       } else if (it.kind === 'video') {
         const b = await DB.getBlob(it.blobId); if (!b) { it._ok = true; done++; return; }
@@ -485,6 +515,7 @@ const OdAuto = (() => {
     if (!items.length) return;
     const folders = (await DB.get('od_folders')) || {};
     if (!folders[r.id]) { folders[r.id] = recordLabel(r) || r.id; await DB.set('od_folders', folders); }
+    const leggiDir = odElenchiCache();
     let nv = 0;
     await inParallelo(items, OD_INSIEME, async it => {
       if (!navigator.onLine || _odManuale) return;
@@ -492,6 +523,8 @@ const OdAuto = (() => {
       let type = await OD.sniff(b.blob);
       if (!type && it.kind === 'blob') type = await tipoFileArrivo(b.blob, b).then(t => t === MIME_DOCX ? t : null);
       if (!type || (it.kind === 'video') !== /^video\//.test(type)) return;
+      const gia = await odGiaCaricato(leggiDir, [folders[r.id], ...it.segs], type, b.blob.size);
+      if (gia) { await odSegnaInviato(it.blobId, gia); return; }
       const res = await OD.upload([folders[r.id], ...it.segs], b.blob, { type, replace: false });
       await odSegnaInviato(it.blobId, res.path);
       await odLog({ path: res.path, size: b.blob.size }); fileSubs.forEach(f => f());

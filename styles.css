@@ -938,6 +938,7 @@ img.logo { background: none; object-fit: cover; }
 .fbtn.amber { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
 .fbtn.amber .fic { background: var(--warn); color: var(--on-accent); }
 .fbtn.amber .t small { color: var(--warn); }
+.fbtn .t small.fmod { color: var(--warn); }  /* file fatto con il modello precedente (v68) */
 .fbtn:disabled { background: var(--track); color: var(--faint); border-color: transparent; cursor: not-allowed; }
 .fbtn:disabled .fic { background: var(--fill-soft); color: var(--faint); }
 .fbtn:disabled .t small { color: var(--faint); }

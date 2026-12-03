@@ -83,7 +83,7 @@ Penne della planimetria (`PLAN_COLORS` in `plan.js`), fisse perché finiscono ne
 | Riepilogo | `RiepilogoPanel` (`.sheet.riep-sheet`), `RiepGo` | pannello dal basso, solo consultazione; avvisi con `st-bar st-warn` e la parola; azione principale in fondo (v56); stato del caricamento su OneDrive come elenco `.prow.st-bar` (verde tutto caricato, ambra da caricare, grigio da generare, v58) |
 | Interruttore, stepper | `Toggle`, `.stp` | acceso `--tgl-on` |
 | Badge, tag, contatore | `.badge`, `.tag`, `.count` | `.count.crit` (`--danger`, v51) |
-| Pulsante file | `.fbtn` | grigio da generare, verde generato, ambra da rigenerare |
+| Pulsante file | `.fbtn` | grigio da generare, verde generato, ambra da rigenerare; `small.fmod` in `--warn` sotto il nome quando il file è stato fatto con il modello precedente (v68) |
 | Elenco impostazioni | `.set-group`, `.set-row`, `.set-prof` | prima riga Notifiche (v51); voce aperta su PC |
 | Foglio / finestra | `.sheet`, `.modal`, `.ov` | `sheet-nav` con il pulsante a sinistra: «Annulla» se chiudendo si perde ciò che è stato scritto o scelto, «Chiudi» se non c'è nulla da annullare (elenchi, opzioni, scelte applicate subito); «Indietro» per tornare al passo precedente, «Fine» dove si disegna o si firma |
 | Selezione multipla | `.selhead`, `.selbar` | una sola azione in basso, nella barra flottante; dentro una scheda (note HSE e Verbale, v53) `.selhead.in` resta ferma in alto e l'azione «Tag (N)» è nella barra dell'attività |

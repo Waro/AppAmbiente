@@ -280,7 +280,7 @@ Come la DDA per `campioni` (solo `mca`, `fav`), `nc`, `congelati`, `schede`, `pr
 
 ### 4.8 File generato
 
-`files[chiave] = [{ t, sig, rev, blobId, name }]`: `t` istante, `sig` impronta dei dati da cui dipende (`fileSig`), `rev` revisione (`_revN`), una voce per revisione.
+`files[chiave] = [{ t, sig, rev, blobId, name, tpl }]`: `t` istante, `sig` impronta dei dati da cui dipende (`fileSig`), `rev` revisione (`_revN`), `tpl` impronta del modello usato (v68, assente nei file di prima), una voce per revisione.
 
 ### 4.9 HSE e Verbale
 

@@ -72,7 +72,9 @@ Caricamento subito (v58, `OdAuto`): a ogni salvataggio dell'attività, al ritorn
 
 Con la selezione (v49) le attività scelte partono in un solo invio, ognuna nella sua cartella; senza OneDrive diventano un unico ZIP (`exportRecords`).
 
-Rigenerazione all'invio (v68): prima di preparare l'elenco, i documenti già generati che risultano ambra — modello nuovo o dati cambiati — si rifanno con il modello e i dati attuali e tengono lo stesso nome, senza creare una revisione; l'attività aperta si aggiorna da sola. I documenti mai generati restano da generare dalla scheda File.
+Rigenerazione all'invio (v68): prima di preparare l'elenco, i documenti già generati che risultano ambra — dati cambiati dopo la generazione — si rifanno con il modello e i dati attuali e tengono lo stesso nome, senza creare una revisione; l'attività aperta si aggiorna da sola. Un modello nuovo non rende i file ambra: i report già fatti restano come sono, con la nota «Fatto con il modello di prima». I documenti mai generati restano da generare dalla scheda File.
+
+Copie delle foto (v68): prima di caricare una foto o un allegato, se nella cartella c'è già un file con lo stesso nome e la stessa dimensione, il file si considera caricato (si registra in `od_sent` e si salta), così una risposta persa con la rete debole non porta a una seconda copia «… 1».
 
 ## 4. Backup e ripristino
 
@@ -189,7 +191,7 @@ Un campo da sistemare (data o firma del radon, nome di chi firma, data e titolo 
 ```mermaid
 stateDiagram-v2
   [*] --> Grigio: documento possibile (recDocs)
-  Grigio --> Verde: Genera → blob salvato, files[chiave] = { t, sig, rev, blobId }
+  Grigio --> Verde: Genera → blob salvato, files[chiave] = { t, sig, rev, blobId, tpl }
   Verde --> Ambra: i dati da cui dipende cambiano (fileSig ≠ sig)
   Ambra --> Verde: Rigenera → nuova revisione _revN, la precedente resta
   Verde --> Verde: tocco → apre il file

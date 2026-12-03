@@ -5,9 +5,10 @@
 const NOVITA = [
   { v: 68, data: '2026-12-03', tipo: 'minore', titolo: 'Report con il modello giusto, elenchi più leggibili',
     voci: [
-      'Quando carichi un modello Word nuovo, i report già generati con quello vecchio diventano ambra: il tasto non riapre più il file di prima, lo rifà con il modello nuovo.',
-      'Nei sopralluoghi HSE anche i testi delle schede contano: se li cambi dopo aver generato il Word, il tasto te lo segnala.',
-      '«Carica su OneDrive» rifà da solo i file che non sono più aggiornati, con il modello e i dati attuali, e sostituisce quelli caricati prima. I documenti mai generati restano da generare.',
+      'Quando carichi un modello Word nuovo, i report già fatti restano come sono: sotto il file compare «Fatto con il modello di prima», e «Rigenera» lo rifà con quello caricato ora.',
+      'Nei sopralluoghi HSE anche i testi delle schede contano: se li cambi dopo aver generato il Word, il tasto diventa ambra e te lo segnala.',
+      '«Carica su OneDrive» rifà da solo i file ambra, con i dati e il modello di adesso, e sostituisce quelli caricati prima. I documenti mai generati restano da generare.',
+      'Niente più foto doppie su OneDrive: se una foto è già nella cartella, con lo stesso nome e lo stesso peso, Nembo non ne carica una seconda copia.',
       'Le foto scattate su un altro dispositivo si recuperano da OneDrive da sole: non restano più riquadri vuoti e, se una foto non si trova, il Word non parte e Nembo ti dice quale manca.',
       'Le forme, le frecce e le caselle di testo disegnate nel modello Word restano nel report generato.',
       'Se un altro dei tuoi dispositivi carica un modello nuovo, Nembo te lo propone: scegli cosa prendere (modelli, nome del tecnico, firma, preferenze) e confermi.',

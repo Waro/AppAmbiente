@@ -2,7 +2,8 @@
    report e verbale HSE, fogli firme). Stato del tasto: grigio = da generare, verde = generato (tocco = apre il file),
    ambra = dati cambiati dopo la generazione. «Rigenera» crea un file nuovo con suffisso _rev1, _rev2… senza sovrascrivere.
    I file generati restano sul dispositivo e vanno su OneDrive subito (se collegato e in rete) o al primo caricamento.
-   r.files = { [chiave]: [{ t, sig, rev, blobId, name }] } (in ordine di revisione) */
+   r.files = { [chiave]: [{ t, sig, rev, blobId, name, tpl }] } (in ordine di revisione); `tpl` = impronta del modello
+   usato (v68): se oggi ne è caricato un altro, sotto il file compare la nota «Fatto con il modello di prima». */
 
 const PDF_MIME = 'application/pdf';
 const FILE_FMT = { [PDF_MIME]: ['PDF', '.pdf'], [XLSX_MIME]: ['Excel', '.xlsx'], [DOCX_MIME]: ['Word', '.docx'] };
@@ -41,15 +42,15 @@ function recDocs(r, s) {
   return D;
 }
 
-/* Impronta dei dati da cui dipende il documento: se cambia, il tasto diventa ambra.
-   Dalla v68 comprende anche l'impronta del modello caricato (un modello nuovo rende da rigenerare i file fatti con
-   quello vecchio) e, nei sopralluoghi HSE, i testi delle schede: lì «schede» è il contenuto del report, non il
-   registro delle schede di prelievo congelate delle DDA. */
+/* Impronta dei dati da cui dipende il documento: se cambia, il tasto diventa ambra. Dalla v68, nei sopralluoghi HSE,
+   comprende i testi delle schede: lì «schede» è il contenuto del report, non il registro delle schede di prelievo
+   congelate delle DDA. Il modello non entra nell'impronta: un modello nuovo non rende da rigenerare i report già
+   consegnati, il file dice soltanto che è stato fatto con il modello di prima (`fileModVecchio`). */
 const FILE_SKIP = new Set(['updatedAt', 'createdAt', 'files', 'schede', 'congelati', 'tab', '_new', 'stato']);
 const FILE_SKIP_HS = new Set([...FILE_SKIP].filter(k => k !== 'schede'));
 function fileSig(r, d) {
   const salta = r.type === 'hs' ? FILE_SKIP_HS : FILE_SKIP;
-  const src = (d.tpl ? tplSig(d.tpl) + '|' : '') + (JSON.stringify(d.dep ? d.dep() : r, (k, v) => salta.has(k) ? undefined : v) || '');
+  const src = JSON.stringify(d.dep ? d.dep() : r, (k, v) => salta.has(k) ? undefined : v) || '';
   let h = 2166136261; for (let i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(36);
 }
@@ -57,6 +58,12 @@ const fileRevs = (r, d) => ((r.files || {})[d.key] || []);
 function fileState(r, d) {
   const L = fileRevs(r, d); if (!L.length) return 'grey';
   return L[L.length - 1].sig === fileSig(r, d) ? 'green' : 'amber';
+}
+// l'ultima revisione è stata fatta con un modello diverso da quello caricato adesso? (v68; i file di prima non hanno `tpl`)
+function fileModVecchio(r, d) {
+  if (!d.tpl) return false;
+  const L = fileRevs(r, d), last = L[L.length - 1];
+  return !!(last && last.tpl && last.tpl !== tplSig(d.tpl));
 }
 const fileName = (d, rev) => d.base + (rev ? '_rev' + rev : '');
 const fileSegs = (d, rev) => [...(d.dir ? [d.dir] : []), fileName(d, rev)];
@@ -69,7 +76,7 @@ async function fileGenerate(r, up, s, d) {
   const [, ext] = FILE_FMT[d.type];
   const name = fileName(d, rev) + ext;
   const blobId = await saveFile(new File([blob], name, { type: d.type }));
-  const e = { t: Date.now(), sig, rev, blobId, name };
+  const e = { t: Date.now(), sig, rev, blobId, name, tpl: d.tpl ? tplSig(d.tpl) : undefined };
   up(p => { const f = { ...(p.files || {}) }; f[d.key] = [...(f[d.key] || []), e]; const q = { ...p, files: f }; return d.after ? d.after(q) : q; });
   // sul dispositivo restano le ultime due revisioni (le precedenti, già su OneDrive, si liberano)
   const sent = (await DB.get('od_sent')) || {};
@@ -93,7 +100,7 @@ async function fileRigeneraVecchi(r, s) {
       const name = fileName(d, last.rev) + ext;
       const blobId = await saveFile(new File([blob], name, { type: d.type }));
       const files = { ...(out.files || {}) };
-      files[d.key] = [...L.slice(0, -1), { t: Date.now(), sig: fileSig(out, d), rev: last.rev, blobId, name }];
+      files[d.key] = [...L.slice(0, -1), { t: Date.now(), sig: fileSig(out, d), rev: last.rev, blobId, name, tpl: d.tpl ? tplSig(d.tpl) : undefined }];
       out = { ...out, files, updatedAt: Date.now() };
       if (d.after) out = d.after(out);
       if (last.blobId) await removeBlob(last.blobId);
@@ -166,10 +173,11 @@ function FileTab({ r, up, settings, prima }) {
       const su = last && od.sent[last.blobId];
       const info = st === 'grey' ? 'Da generare' : st === 'amber' ? `Dati cambiati dopo il ${quando(last.t)}: rigenera`
         : `Generato il ${quando(last.t)}${last.rev ? ' · rev' + last.rev : ''}${su ? ' · su OneDrive' : OD.account ? ' · da caricare su OneDrive' : ''}`;
+      const modVecchio = fileModVecchio(r, d);
       return html`<div class="frow" key=${d.key}>
         <button class=${'fbtn ' + st} disabled=${!!busy} onClick=${() => run(d)} aria-label=${(L.length ? 'Apri ' : 'Genera ') + d.label + ' ' + fmt}>
           <span class="fic">${busy === d.key ? html`<div class="spin" />` : html`<${Icon} n=${st === 'grey' ? 'file' : 'check'} s=${19} />`}<small>${fmt}</small></span>
-          <span class="t"><b>${d.label}</b><small>${info}</small>${d.sub && st === 'grey' && html`<small>${d.sub}</small>`}</span></button>
+          <span class="t"><b>${d.label}</b><small>${info}</small>${modVecchio && html`<small class="fmod">Fatto con il modello di prima: «Rigenera» lo rifà con quello caricato ora</small>`}${d.sub && st === 'grey' && html`<small>${d.sub}</small>`}</span></button>
         ${L.length > 0 && html`<button class=${'btn sm' + (st === 'amber' ? ' pri' : '')} disabled=${!!busy} onClick=${() => run(d, true)}>Rigenera</button>`}
       </div>`; })}</div>
     <p class="hint-p" style="margin:var(--sp-3) var(--sp-1)">Grigio: da generare · verde: generato, tocca per aprirlo · ambra: dati cambiati, rigenera. Rigenera crea un nuovo file (_rev1, _rev2…) senza cancellare il precedente.</p>`}
