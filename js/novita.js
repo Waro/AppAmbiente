@@ -13,7 +13,7 @@ const NOVITA = [
       'In Impostazioni → Modelli c’è «Prendi da OneDrive»: prendi i modelli dalla tua configurazione su OneDrive, senza cercarli tra i file del telefono.',
       'Nel ripristino della configurazione scegli la copia (l’ultima o quella di inizio mese) e cosa prendere: modelli, nome del tecnico, firma, preferenze.',
       'Se il telefono non riesce a leggere un modello scelto da OneDrive, Nembo riprova e ti dice cosa fare.',
-      'Vedi la percentuale del caricamento su OneDrive e della sincronizzazione.' ] },
+      'Mentre carichi su OneDrive vedi «Invio 12 di 30» con la barra che si riempie; durante la sincronizzazione vedi «Sincronizzato 60 %» e, mentre manda le modifiche, «Invio 12 di 30».' ] },
   { v: 68, data: '2026-12-03', tipo: 'minore', titolo: 'Report con il modello giusto, elenchi più leggibili',
     voci: [
       'Quando carichi un modello Word nuovo, i report già fatti restano come sono: sotto il file compare «Fatto con il modello di prima», e «Rigenera» lo rifà con quello caricato ora.',

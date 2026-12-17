@@ -243,7 +243,8 @@ function useSync() {
   return s;
 }
 function syncLabel(s) {
-  if (s.phase === 'run') return s.total ? `${s.fase === 'su' ? 'Invio' : 'Ricevo'} · ${Math.round(s.done / s.total * 100)} %` : 'Sincronizzazione…';
+  // in corso (v69): «Sincronizzato 60 %» mentre controlla OneDrive, «Invio 12 di 30» mentre manda le modifiche
+  if (s.phase === 'run') return !s.total ? 'Sincronizzazione…' : s.fase === 'su' ? `Invio ${s.done} di ${s.total}` : `Sincronizzato ${Math.round(s.done / s.total * 100)} %`;
   if (s.phase === 'login') return 'Accesso da rinnovare';
   if (s.phase === 'err') return 'Sincronizzazione non riuscita';
   if (s.phase === 'offline') return 'Offline';
@@ -276,5 +277,5 @@ function SyncCard({ settings, set }) {
 // barra della sincronizzazione (v69): stessa barra del caricamento su OneDrive, con la percentuale della fase in corso
 function SyncBar({ s }) {
   const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
-  return html`<div class="prog-bar mt-2" role="progressbar" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100" aria-label=${s.fase === 'su' ? 'Invio' : 'Ricezione'}><div style=${'width:' + pct + '%'}></div></div>`;
+  return html`<div class="prog-bar mt-2" role="progressbar" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100" aria-label=${syncLabel(s)}><div style=${'width:' + pct + '%'}></div></div>`;
 }

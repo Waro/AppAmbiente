@@ -54,7 +54,7 @@ Quando parte: dopo il primo caricamento, al collegamento a OneDrive, al ritorno 
 
 File che non arriveranno (v69): un blob senza voce in `blobs` del record remoto (l'altro dispositivo non l'aveva più, come i video già caricati e tolti dal telefono) o con `grande: 1` (oltre 60 MB, resta solo nella cartella leggibile) non si aspetta e non tiene l'attività in `sync_attesa`. In invio, un file oltre 60 MB non ferma più l'attività.
 
-Avanzamento (v69): `state.fase` (`giu` ricezione, `su` invio) con `done` e `total`; `syncLabel` mostra «Ricevo · 40 %» o «Invio · 60 %» nel menu laterale e in Impostazioni → OneDrive, con la barra `SyncBar`.
+Avanzamento (v69): `state.fase` (`giu` ricezione, `su` invio) con `done` e `total`; `syncLabel` mostra «Sincronizzato 60 %» (controllo di OneDrive) o «Invio 12 di 30» (invio delle modifiche) nel menu laterale e in Impostazioni → OneDrive, con la barra `SyncBar` sotto. Il caricamento su OneDrive mostra «Invio 12 di 30» sopra la barra (`conta` di `Progress`).
 Icona in Oggi (v51): verde se l'ultimo giro riuscito ha meno di 24 ore, arancione se è più vecchio o offline, rossa se non è riuscito o l'accesso va rinnovato, grigia se OneDrive non è collegato.
 
 ## 3. Invio a OneDrive (cartelle leggibili)

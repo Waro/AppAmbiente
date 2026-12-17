@@ -17,7 +17,7 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Nem
 - **Revisioni dentro la cartella** (`odNomeRev`, al posto di `odGiaCaricato`): stesso nome e peso → già caricato; stesso nome e contenuto diverso → `_rev1`, `_rev2`…, senza sostituire. Vale per foto, allegati, video e planimetrie annotate (prima sostituite a ogni invio).
 - **Modelli da OneDrive** (`CfgModelliCard`, `CfgModelliSheet` in `js/config.js`): in Impostazioni → Modelli, modello per modello, con lo stato (non su questo dispositivo, diverso, uguale). `applicaConfig` accetta `soloModelli`.
 - **Ripristino della configurazione con scelta** (`CfgRestoreSheet`, `cfgVersioniOd`, `cfgDaOneDrive(path)`): copia (ultima o di inizio mese) e parti da prendere.
-- **Percentuale** (`SyncBar`, `syncLabel`, `.prog-bar`): sincronizzazione «Ricevo · 40 %» / «Invio · 60 %» nel menu laterale e in Impostazioni → OneDrive con la barra; caricamento su OneDrive con «40 % · 12 di 30».
+- **Avanzamento** (`SyncBar`, `syncLabel`, `.prog-bar`, `.prog-conta`, `conta` di `Progress`): caricamento su OneDrive con «Invio 12 di 30» e sotto la barra che si riempie; sincronizzazione con «Sincronizzato 60 %» mentre controlla OneDrive e «Invio 12 di 30» mentre manda le modifiche, nel menu laterale e in Impostazioni → OneDrive (con la barra).
 - **Avviso sui dati del dispositivo** (`SyncCard`): se il browser non garantisce di tenere i dati (`navigator.storage.persisted()` falso), invito a installare Nembo come app.
 
 ## [nembo-v68] — 2026-12-03

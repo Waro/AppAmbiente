@@ -1443,7 +1443,8 @@ img.logo { background: none; object-fit: cover; }
   .mic-in.rec { animation: none; }
 }
 
-/* Barra di avanzamento (v69): caricamento su OneDrive e sincronizzazione */
+/* Barra di avanzamento (v69): caricamento su OneDrive e sincronizzazione; sopra il conteggio «Invio 12 di 30» */
+.prog-conta { font-size: var(--fs-md); font-weight: 600; color: var(--text); margin-bottom: var(--sp-2); font-variant-numeric: tabular-nums; }
 .prog-bar { height: var(--sp-2); background: var(--track); border-radius: var(--r-xs); overflow: hidden; }
 .prog-bar > div { height: 100%; background: var(--blue); transition: width .2s ease-out; }
 @media (prefers-reduced-motion: reduce) { .prog-bar > div { transition: none; } }

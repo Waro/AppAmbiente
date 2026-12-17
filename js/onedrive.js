@@ -416,8 +416,9 @@ function Progress() {
   const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
   return html`<div class="ov"><div class="modal" role="status" aria-live="polite">
     <h4>${p.title}</h4><p>${p.text}</p>
-    <div class="prog-bar" role="progressbar" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100"><div style=${'width:' + pct + '%'}></div></div>
-    <div class="lock mt-2">${pct} % · ${p.done} di ${p.total}</div>
+    ${p.conta && html`<div class="prog-conta">${p.conta} ${p.done} di ${p.total}</div>`}
+    <div class="prog-bar" role="progressbar" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100" aria-label=${p.conta || p.title}><div style=${'width:' + pct + '%'}></div></div>
+    ${!p.conta && html`<div class="lock mt-2">${p.done} / ${p.total}</div>`}
     ${p.onStop && html`<button class="btn block mt-3" onClick=${p.onStop}>Interrompi</button>`}
   </div></div>`;
 }
@@ -517,7 +518,7 @@ async function odSyncVai(records, settings) {
   }
   let done = 0, errors = [];
   const leggiDir = odElenchiCache();
-  const show = text => _progress({ title: 'Caricamento su OneDrive', text, done, total: plan.length, onStop: () => { stop = true; } });
+  const show = text => _progress({ title: 'Caricamento su OneDrive', text, conta: 'Invio', done, total: plan.length, onStop: () => { stop = true; } });
   await inParallelo(plan, OD_INSIEME, async it => {
     if (stop) return;
     show(it.folder + ' / ' + it.segs[it.segs.length - 1]);
