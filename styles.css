@@ -1442,3 +1442,8 @@ img.logo { background: none; object-fit: cover; }
   .sheet-ov, .ov, .modal, .toast, .planwrap, .scuoti { animation: none; }
   .mic-in.rec { animation: none; }
 }
+
+/* Barra di avanzamento (v69): caricamento su OneDrive e sincronizzazione */
+.prog-bar { height: var(--sp-2); background: var(--track); border-radius: var(--r-xs); overflow: hidden; }
+.prog-bar > div { height: 100%; background: var(--blue); transition: width .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .prog-bar > div { transition: none; } }

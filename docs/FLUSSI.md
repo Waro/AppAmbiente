@@ -44,13 +44,17 @@ sequenceDiagram
       S->>DB: elimina se non modificato dopo
     end
   end
-  loop attività locali con updatedAt > sync_state.v (non _new, non aperta, non archiviata)
+  loop attività locali con updatedAt > sync_state.v (non _new, non archiviata; quella aperta sì, se non è cambiata anche su OneDrive, v69)
     S->>OD: prima i blob mancanti (sync_blobs), poi records/<id>.json
   end
   S->>DB: sync_state, sync_last
 ```
 
-Quando parte: dopo il primo caricamento, al collegamento a OneDrive, al ritorno della rete (1,5 s), al ritorno in primo piano se l'ultimo giro ha più di 2 minuti, 20 s dopo un salvataggio, 3 s dopo un'eliminazione, con «Sincronizza ora» e (v51) toccando l'icona in Oggi.
+Quando parte: dopo il primo caricamento, al collegamento a OneDrive, al ritorno della rete (1,5 s), al ritorno in primo piano se l'ultimo giro ha più di 2 minuti, 20 s dopo un salvataggio, 3 s dopo un'eliminazione, con «Sincronizza ora» e (v51) toccando l'icona in Oggi. Dalla v69 anche quando l'app va in secondo piano (telefono bloccato) e, con l'app in primo piano, ogni 3 minuti (PC lasciato aperto).
+
+File che non arriveranno (v69): un blob senza voce in `blobs` del record remoto (l'altro dispositivo non l'aveva più, come i video già caricati e tolti dal telefono) o con `grande: 1` (oltre 60 MB, resta solo nella cartella leggibile) non si aspetta e non tiene l'attività in `sync_attesa`. In invio, un file oltre 60 MB non ferma più l'attività.
+
+Avanzamento (v69): `state.fase` (`giu` ricezione, `su` invio) con `done` e `total`; `syncLabel` mostra «Ricevo · 40 %» o «Invio · 60 %» nel menu laterale e in Impostazioni → OneDrive, con la barra `SyncBar`.
 Icona in Oggi (v51): verde se l'ultimo giro riuscito ha meno di 24 ore, arancione se è più vecchio o offline, rossa se non è riuscito o l'accesso va rinnovato, grigia se OneDrive non è collegato.
 
 ## 3. Invio a OneDrive (cartelle leggibili)
@@ -73,6 +77,10 @@ Caricamento subito (v58, `OdAuto`): a ogni salvataggio dell'attività, al ritorn
 Con la selezione (v49) le attività scelte partono in un solo invio, ognuna nella sua cartella; senza OneDrive diventano un unico ZIP (`exportRecords`).
 
 Rigenerazione all'invio (v68): prima di preparare l'elenco, i documenti già generati che risultano ambra — dati cambiati dopo la generazione — si rifanno con il modello e i dati attuali e tengono lo stesso nome, senza creare una revisione; l'attività aperta si aggiorna da sola. Un modello nuovo non rende i file ambra: i report già fatti restano come sono, con la nota «Fatto con il modello di prima». I documenti mai generati restano da generare dalla scheda File.
+
+Una cartella per attività (v69): il nome si legge da `_nembo/cartelle.json`, uguale su tutti i dispositivi (`odCartelleCarica`, `odCartellaPer`, `odCartelleSalva`); i nomi che conosceva solo un dispositivo (`od_folders`) si aggiungono, anche dalla sincronizzazione (`odCartelleAllinea`). Se codice, cliente o sito cambiano, la cartella su OneDrive si rinomina (`OD.rinomina`, PATCH del nome; se il nome nuovo è già usato resta quello di prima). Una copia nata da un conflitto usa la cartella dell'originale, con `dati_copia.json`.
+
+Revisioni nella cartella (v69, `odNomeRev`): foto, allegati, video e planimetrie annotate con lo stesso nome e lo stesso peso di un file già presente non si ricaricano; con lo stesso nome ma contenuto diverso il file nuovo prende `_rev1`, `_rev2`… e quello di prima resta. Le foto nuove si aggiungono con il loro nome. I documenti della scheda File tengono le loro revisioni (`fileSegs`) e `dati.json` si sostituisce.
 
 Copie delle foto (v68): prima di caricare una foto o un allegato, se nella cartella c'è già un file con lo stesso nome e la stessa dimensione, il file si considera caricato (si registra in `od_sent` e si salta), così una risposta persa con la rete debole non porta a una seconda copia «… 1».
 
@@ -117,6 +125,8 @@ stateDiagram-v2
 - Un dispositivo salva solo se è «collegato» (`cfg_od.ok`): così uno nuovo non sovrascrive la configurazione buona.
 - La firma va su OneDrive solo cifrata: AES-GCM con chiave PBKDF2 (310.000 iterazioni) dal PIN di 6 cifre. Sul dispositivo resta la chiave non esportabile, mai il PIN. Se al ripristino il PIN manca o è sbagliato, la firma remota resta quella e il resto viene ripristinato.
 - Il codice utente non va su OneDrive; resta nel file di configurazione esportato.
+- Ripristino (v69): si sceglie la copia (l'ultima o quella di inizio mese, `cfgVersioniOd`) e cosa prendere (modelli, nome del tecnico, firma, preferenze). In Impostazioni → Modelli, «Prendi da OneDrive» (`CfgModelliCard`, `CfgModelliSheet`) prende i modelli dalla configurazione modello per modello, senza il selettore di file del telefono.
+- File scelti dal telefono (v69, `leggiFileScelto`): due nuovi tentativi se la lettura fallisce o dà 0 byte (file di OneDrive non ancora scaricato su Android), poi un messaggio che dice cosa fare; il selettore dei modelli accetta anche `application/octet-stream`; la configurazione si riconosce dal contenuto, non dall'estensione.
 
 ## 6. Import dai documenti
 

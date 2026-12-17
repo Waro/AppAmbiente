@@ -8,7 +8,7 @@ if (window.top !== window.self) {
   try { window.top.location.replace(window.self.location.href); } catch (e) { /* riquadro isolato: la pagina resta vuota */ }
   throw new Error('Nembo aperto dentro un riquadro');
 }
-const APP_VERSION = 'nembo-v68';
+const APP_VERSION = 'nembo-v69';
 
 /* ---------------- aspetto: stile ("essenziale" o "originale") × modo ("auto", "chiaro" o "scuro") ----------------
    Scelta personale, salvata solo su questo dispositivo. Applicata subito, prima del disegno.
@@ -860,6 +860,20 @@ async function tplSigSalva(key, bytes) {
   await DB.set('tpl_sig', _tplSig);
   return h;
 }
+/* File scelto dal selettore di sistema (v69). Su Android, con i file di OneDrive, il file a volte non è ancora sul
+   telefono: la lettura fallisce o restituisce 0 byte, e su alcuni telefoni succede spesso. Si riprova due volte
+   dando tempo all'app OneDrive di scaricarlo, poi si spiega cosa fare invece di un errore tecnico. */
+async function leggiFileScelto(f, aiuto) {
+  for (let i = 0; i < 3; i++) {
+    try { const b = await f.arrayBuffer(); if (b.byteLength) return b; } catch (e) { console.warn('lettura del file scelto', e); }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  throw new Error('il file non si legge. Se è su OneDrive, il telefono non l’ha ancora scaricato: aprilo una volta nell’app OneDrive (o segnalo come disponibile offline) e riprova' + (aiuto ? ', oppure ' + aiuto : ''));
+}
+// selettore dei modelli: anche «application/octet-stream», il tipo che l'app OneDrive di Android dà spesso ai file non ancora scaricati
+const ACCEPT_DOCX = '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/octet-stream';
+const ACCEPT_XLSX = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/octet-stream';
+const ACCEPT_PDF = 'application/pdf,.pdf,application/octet-stream';
 async function checkTemplate(name, bytes) {
   if (/\.docx$/.test(name)) return hsCheckTemplate(name, bytes);
   if (/\.xlsx$/.test(name)) {

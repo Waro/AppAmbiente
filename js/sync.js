@@ -42,6 +42,8 @@ const Sync = (() => {
     for (const id of [...new Set(blobIds(rec))]) {
       const b = await DB.getBlob(id); if (!b) continue;
       metas[id] = { type: b.type || b.blob.type || '', name: b.name || '' };
+      // oltre i 60 MB (video lunghi) il file resta solo nella cartella leggibile: non deve fermare l'invio dell'attività (v69)
+      if (b.blob.size > ALLEGATO_MAX) { metas[id].grande = 1; prog(); continue; }
       if (sent[id]) continue;
       try { await OD.putRaw(BLOB + id, b.blob, metas[id].type); sent[id] = 1; await DB.set('sync_blobs', sent); }
       catch (e) { ok = false; if (e.code === 'LOGIN' || /autorizzazione|negato/i.test(e.message)) throw e; console.warn('blob', id, e); }
@@ -63,9 +65,12 @@ const Sync = (() => {
     for (const id of [...new Set(blobIds(remote.record))]) {
       if (await DB.getBlob(id)) continue;
       if (!/^b_[A-Za-z0-9_]{1,60}$/.test(id)) continue;
+      // file che l'altro dispositivo non aveva più (video già caricati e tolti dal telefono) o troppo grandi:
+      // non arriveranno mai, quindi non si aspettano (v69). Prima l'attività restava in attesa a ogni giro.
+      const meta = isObj((remote.blobs || {})[id]) ? remote.blobs[id] : null;
+      if (!meta || meta.grande) continue;
       const b = await OD.getRaw(BLOB + id);
       if (!b) { missing++; continue; }
-      const meta = isObj((remote.blobs || {})[id]) ? remote.blobs[id] : {};
       // tipo reale del contenuto: un file non ammesso non entra nell'archivio del dispositivo
       const tipo = b.size <= ALLEGATO_MAX ? await tipoFileArrivo(b, meta) : null;
       if (!tipo) { scartati++; continue; }
@@ -102,12 +107,14 @@ const Sync = (() => {
         const arch = await kv('archiviate', {});
         const locals = await DB.all(); const byId = Object.fromEntries(locals.map(r => [r.id, r]));
         let changed = false;
+        const rinviati = new Set(); let visti = 0;
         for (const f of remoteList) {
+          set({ phase: 'run', fase: 'giu', done: ++visti, total: remoteList.length });
           const id = f.name.replace(/\.json$/, '');
           const s0 = st[id];
           if (s0 && s0.m === f.lastModifiedDateTime && !attesa[id]) continue; // già visto (se mancano file si riprova)
           if (arch[id] && !byId[id]) { st[id] = { ...(s0 || {}), m: f.lastModifiedDateTime }; continue; } // tolta da questo dispositivo: resta su OneDrive
-          if (id === busyId) { esito.rinviate++; continue; }
+          if (id === busyId) { esito.rinviate++; rinviati.add(id); continue; }
           set({ text: 'Scarico ' + id });
           const b = await OD.getRaw(REC + f.name); if (!b) continue;
           let remote; try { remote = JSON.parse(await b.text()); } catch (e) { continue; }
@@ -155,17 +162,19 @@ const Sync = (() => {
         await DB.set('sync_state', st); await DB.set('sync_blobs', sent); await DB.set('sync_attesa', attesa);
         if (changed || esito.copie.length) recSubs.forEach(fn => fn());
         // 3. cosa va su
-        const toPush = Object.values(byId).filter(r => !r._new && r.id !== busyId && (!st[r.id] || st[r.id].deleted || (r.updatedAt || 0) > (st[r.id].v || 0)));
+        // anche l'attività aperta sullo schermo va su (v69): sul telefono resta spesso aperta fino a fine giornata.
+        // Non va su solo se nel frattempo è cambiata anche su OneDrive: se ne occupa il giro dopo, con il confronto.
+        const toPush = Object.values(byId).filter(r => !r._new && !rinviati.has(r.id) && (!st[r.id] || st[r.id].deleted || (r.updatedAt || 0) > (st[r.id].v || 0)));
         const total = toPush.reduce((a, r) => a + new Set(blobIds(r)).size + 1, 0);
-        let done = 0; const prog = () => set({ done: ++done, total, text: `Invio ${done} di ${total}` });
+        let done = 0; const prog = () => set({ fase: 'su', done: Math.min(++done, total), total, text: `Invio ${Math.min(done, total)} di ${total}` });
         for (const r of toPush) {
           if (await pushRecord(r, st, sent, prog)) esito.su++;
           prog(); await DB.set('sync_state', st);
         }
-        if (busyId && byId[busyId] && (!st[busyId] || (byId[busyId].updatedAt || 0) > (st[busyId].v || 0))) esito.rinviate++;
+        try { await odCartelleAllinea(); } catch (e) { console.warn('cartelle su OneDrive', e); }
         const last = Date.now(); await DB.set('sync_last', last);
         const parts = [esito.giu && `${esito.giu} ricevute`, esito.su && `${esito.su} inviate`, esito.tolte && `${esito.tolte} eliminate`, esito.tolteSu && (esito.tolteSu === 1 ? '1 eliminazione inviata' : `${esito.tolteSu} eliminazioni inviate`)].filter(Boolean);
-        set({ phase: 'ok', last, text: parts.length ? parts.join(', ') : 'Tutto aggiornato', done: 0, total: 0 });
+        set({ phase: 'ok', last, text: parts.length ? parts.join(', ') : 'Tutto aggiornato', done: 0, total: 0, fase: '' });
         if (esito.copie.length) notify('warn', 'Sincronizzazione: ' + (esito.copie.length === 1 ? 'un’attività era cambiata su due dispositivi' : esito.copie.length + ' attività erano cambiate su due dispositivi'), {
           detail: 'È rimasta la modifica più recente; l\'altra versione è stata salvata come copia. Controllale e cancella quella che non serve.', items: esito.copie });
         if (esito.mancanti) notify('warn', `Sincronizzazione: ${esito.mancanti} file non ancora su OneDrive`, { detail: 'Le attività sono arrivate, ma alcune foto o allegati non erano ancora stati caricati dall\'altro dispositivo. Riapri Nembo su quel dispositivo con la rete attiva: Nembo li riprende da solo al giro dopo.' });
@@ -174,7 +183,7 @@ const Sync = (() => {
         if (opts.manual) toast(parts.length ? 'Sincronizzato: ' + parts.join(', ') : 'Tutto già sincronizzato');
       } catch (e) {
         const login = e.code === 'LOGIN';
-        set({ phase: login ? 'login' : 'err', error: login ? 'Accesso a Microsoft da rinnovare: Impostazioni → OneDrive' : e.message, text: '' });
+        set({ phase: login ? 'login' : 'err', error: login ? 'Accesso a Microsoft da rinnovare: Impostazioni → OneDrive' : e.message, text: '', fase: '', done: 0, total: 0 });
         if (opts.manual) { if (login) await OD.token().catch(() => {}); else fail('Sincronizzazione non riuscita', e); }
         else if (!login && !state.notified) { state.notified = true; notify('err', 'Sincronizzazione non riuscita', { detail: e.message, code: errCode(e) }); }
       } finally {
@@ -195,7 +204,15 @@ const Sync = (() => {
     DB.get('sync_last').then(t => t && set({ last: t, phase: 'ok', text: '' }));
     OD.subscribe(() => { if (enabled()) schedule(2500); });
     addEventListener('online', () => schedule(1500));
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (!state.last || Date.now() - state.last > 120000)) schedule(1500); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && (!state.last || Date.now() - state.last > 120000)) schedule(1500);
+      // telefono bloccato o app chiusa: le modifiche partono subito, invece di aspettare la prossima apertura (v69)
+      if (document.visibilityState === 'hidden' && enabled() && !running) run();
+    });
+    // PC con Nembo sempre aperto: prima si sincronizzava solo tornando sulla scheda; ora un controllo ogni 3 minuti (v69)
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && enabled() && !running && navigator.onLine && (!state.last || Date.now() - state.last > 170000)) run();
+    }, 60000);
   }
   return {
     run, schedule, start, markDeleted, enabled,
@@ -226,7 +243,7 @@ function useSync() {
   return s;
 }
 function syncLabel(s) {
-  if (s.phase === 'run') return s.total ? `Sincronizzazione · ${s.done}/${s.total}` : 'Sincronizzazione…';
+  if (s.phase === 'run') return s.total ? `${s.fase === 'su' ? 'Invio' : 'Ricevo'} · ${Math.round(s.done / s.total * 100)} %` : 'Sincronizzazione…';
   if (s.phase === 'login') return 'Accesso da rinnovare';
   if (s.phase === 'err') return 'Sincronizzazione non riuscita';
   if (s.phase === 'offline') return 'Offline';
@@ -239,15 +256,25 @@ function SyncCard({ settings, set }) {
   const s = useSync();
   const [, force] = useState(0);
   useEffect(() => OD.subscribe(() => force(x => x + 1)), []);
+  const [persist, setPersist] = useState(null);
+  useEffect(() => { if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(setPersist).catch(() => {}); }, []);
   const on = settings.odSync !== false;
   if (!OD.configured(settings)) return null;
   return html`<div class="card">
     <label class="fg-sw"><span><b class="fw-6">Sincronizza tra i dispositivi</b><br /><small class="lock">All'apertura, quando torna la rete e poco dopo ogni modifica</small></span>
       <${Toggle} on=${on} label="Sincronizzazione automatica" set=${v => { set({ odSync: v }); if (v) Sync.schedule(1000); }} /></label>
     ${OD.account ? html`<div class="sync-st ${s.phase}">${syncLabel(s)}${s.text && s.phase !== 'run' ? ' · ' + s.text : ''}</div>
+        ${s.phase === 'run' && s.total > 0 && html`<${SyncBar} s=${s} />`}
+        ${persist === false && html`<div class="notice">Su questo dispositivo il browser può cancellare i dati di Nembo per fare spazio o alla chiusura. Installa Nembo come app (menu del browser → Installa) e tieni attiva la sincronizzazione: se succede, le attività tornano da OneDrive.</div>`}
         ${s.error && html`<div class="notice err">${s.error}</div>`}
         <button class="btn block mt-3" disabled=${s.phase === 'run'} onClick=${() => Sync.run({ manual: true })}>${s.phase === 'run' ? html`<div class="spin" />` : html`<${Icon} n="share" s=${18} />`} Sincronizza ora</button>`
       : html`<p class="lead" style="margin:var(--sp-2) 0 0">Accedi con Microsoft 365 qui sopra per attivarla.</p>`}
     <p class="lead" style="margin:var(--sp-3) 0 0">Su un dispositivo nuovo basta accedere: le attività arrivano da sole. Vince la modifica più recente; se un’attività è cambiata su due dispositivi, l'altra versione resta come copia. Le attività eliminate spariscono ovunque, i file restano nella cartella dell'app su OneDrive.</p>
   </div>`;
+}
+
+// barra della sincronizzazione (v69): stessa barra del caricamento su OneDrive, con la percentuale della fase in corso
+function SyncBar({ s }) {
+  const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+  return html`<div class="prog-bar mt-2" role="progressbar" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100" aria-label=${s.fase === 'su' ? 'Invio' : 'Ricezione'}><div style=${'width:' + pct + '%'}></div></div>`;
 }

@@ -39,6 +39,7 @@ async function applicaConfig(cfg, current, pin, scelte) {
   const sc = scelte || CFG_TUTTO;
   const tpl = {};
   if (sc.modelli) for (const [name, t] of Object.entries(TEMPLATES)) {
+    if (sc.soloModelli && !sc.soloModelli.includes(t.key)) continue; // dalla pagina Modelli si sceglie modello per modello (v69)
     if (!cfg.templates || typeof cfg.templates[t.key] !== 'string') continue;
     const buf = b64ToBuf(cfg.templates[t.key]); await checkTemplate(name, buf); tpl[t.key] = buf;
   }
@@ -55,9 +56,10 @@ async function applicaConfig(cfg, current, pin, scelte) {
   return { settings, nTpl: Object.keys(tpl).length, firma: esito };
 }
 async function importConfig(file, current) {
-  if (!/\.json$/i.test(file.name || '')) throw new Error('seleziona un file .json (hai scelto "' + (file.name || 'file senza nome') + '")');
+  // il nome non conta (v69): l'app OneDrive di Android a volte passa il file senza estensione; conta il contenuto
+  const buf = await leggiFileScelto(file, OD.account ? 'usa «Ripristina da OneDrive» qui sotto' : '');
   let cfg;
-  try { cfg = JSON.parse(await file.text()); } catch (e) { throw new Error('il file non è una configurazione valida'); }
+  try { cfg = JSON.parse(new TextDecoder().decode(buf)); } catch (e) { throw new Error('il file' + (file.name ? ' «' + file.name + '»' : '') + ' non è una configurazione valida'); }
   return applicaConfig(cfg, current);
 }
 /* ---------------- configurazione su OneDrive (dalla v50) ----------------
@@ -75,8 +77,9 @@ function useCfgOd() {
   useEffect(() => { cfgOdStato().then(setS); cfgSubs.add(setS); return () => cfgSubs.delete(setS); }, []);
   return s;
 }
-async function cfgDaOneDrive() {
-  const b = await OD.getRaw(CFG_PATH); if (!b) return null;
+async function cfgDaOneDrive(path = CFG_PATH) {
+  if (!path.startsWith(CFG_DIR)) throw new Error('percorso non ammesso');
+  const b = await OD.getRaw(path); if (!b) return null;
   try { const c = JSON.parse(await b.text()); return isObj(c) && c.app === 'nembo' && c.type === 'config' ? c : null; } catch (e) { return null; }
 }
 async function cfgSuOneDrive() {
@@ -129,16 +132,28 @@ function cfgOdSchedule(ms = 5000) {
 }
 const quandoIt = t => new Date(t).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
 // ripristino da OneDrive: al primo avvio (avvio = true) o da Impostazioni → File di configurazione
-function CfgRestoreSheet({ cfg, settings, setSettings, onTemplates, avvio, onClose }) {
+function CfgRestoreSheet({ cfg: cfg0, settings, setSettings, onTemplates, avvio, onClose }) {
   useBackClose(onClose);
   const [pin, setPin] = useState(''); const [busy, setBusy] = useState(false);
+  // copia da ripristinare (v69): l'ultima oppure quella di inizio mese, per tornare indietro dopo un errore
+  const [cfg, setCfg] = useState(cfg0); const [vers, setVers] = useState([]); const [ver, setVer] = useState(CFG_PATH);
+  const [sc, setSc] = useState(CFG_TUTTO);
+  useEffect(() => { cfgVersioniOd().then(setVers).catch(e => console.warn('copie della configurazione', e)); }, []);
+  const scegliVer = async p => {
+    setVer(p); if (p === CFG_PATH) { setCfg(cfg0); return; }
+    setBusy(true);
+    try { const c = await cfgDaOneDrive(p); if (c) setCfg(c); else toast('Copia non leggibile'); } catch (e) { fail('Copia non letta da OneDrive', e); }
+    setBusy(false);
+  };
   const quando = cfg.savedAt ? quandoIt(cfg.savedAt) : fmtD(String(cfg.createdAt || '').slice(0, 10));
+  const nModelli = Object.values(TEMPLATES).filter(t => typeof (cfg.templates || {})[t.key] === 'string').length;
+  const niente = !CFG_PARTI.some(([k2]) => sc[k2]);
   const nonOra = () => { if (avvio) cfgOdSet({ nonOra: Date.now() }); onClose(); };
   const go = async () => {
-    if (cfg.firma && pin && !pinOk(pin)) { toast('Il PIN ha 6 cifre'); return; }
+    if (sc.firma && cfg.firma && pin && !pinOk(pin)) { toast('Il PIN ha 6 cifre'); return; }
     setBusy(true);
     try {
-      const res = await applicaConfig(cfg, settings, pin);
+      const res = await applicaConfig(cfg, settings, pin, sc);
       await cfgOdSet({ ok: true, nonOra: null, err: '', firmaRemota: res.firma === 'ok' ? null : cfg.firma || null });
       setSettings(res.settings); onTemplates && onTemplates();
       toast(res.firma === 'pin' ? 'PIN non corretto: la firma non è stata ripristinata, il resto sì.'
@@ -152,11 +167,19 @@ function CfgRestoreSheet({ cfg, settings, setSettings, onTemplates, avvio, onClo
     <div class="sheet-grab"></div>
     <div class="sheet-nav"><button class="btn link" onClick=${nonOra}>Non ora</button><b>Configurazione</b><span></span></div>
     <div class="sheet-body">
-      <p class="lead lead-gap">Su OneDrive c'è la tua configurazione del ${quando}. Ripristinarla? Ritrovi impostazioni, modelli e firma.</p>
-      ${cfg.firma && html`<div class="card tight"><label class="fld"><span>Inserisci il PIN della firma.</span>
+      <p class="lead lead-gap">Su OneDrive c'è la tua configurazione del ${quando}${nModelli ? ', con ' + (nModelli === 1 ? '1 modello' : nModelli + ' modelli') : ''}. Scegli cosa ripristinare.</p>
+      ${vers.length > 0 && html`<div class="card tight"><label class="fld"><span>Copia</span>
+        <select value=${ver} disabled=${busy} onChange=${e => scegliVer(e.target.value)}>
+          <option value=${CFG_PATH}>Ultima salvata</option>
+          ${vers.map(v => html`<option value=${v.path}>${v.l}</option>`)}</select></label></div>`}
+      <div class="card tight mt-2">
+        ${CFG_PARTI.map(([k2, l]) => html`<label class="fg-sw" key=${k2}><span><b class="fw-6">${l}</b></span>
+          <${Toggle} on=${!!sc[k2]} label=${l} set=${v => setSc(x => ({ ...x, [k2]: v }))} /></label>`)}
+      </div>
+      ${sc.firma && cfg.firma && html`<div class="card tight mt-2"><label class="fld"><span>Inserisci il PIN della firma.</span>
         <input type="password" inputmode="numeric" autocomplete="off" maxlength="6" value=${pin} onInput=${e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} /></label></div>`}
       <div class="stack mt-4">
-        <button class="btn pri block" disabled=${busy} onClick=${go}>${busy ? html`<div class="spin" />` : ''} Ripristina</button>
+        <button class="btn pri block" disabled=${busy || niente} onClick=${go}>${busy ? html`<div class="spin" />` : ''} Ripristina</button>
         <button class="btn block" disabled=${busy} onClick=${nonOra}>Non ora</button>
       </div>
     </div></div></div>`;
@@ -244,4 +267,73 @@ function CfgOdCard({ settings, set, onRestore }) {
       <button class="btn block mt-2" onClick=${onRestore}><${Icon} n="share" s=${17} /> Ripristina da OneDrive</button>`}
     ${pinOpen && html`<${PinSheet} onClose=${() => setPinOpen(false)} />`}
   </div>`;
+}
+
+/* Copie mensili della configurazione su OneDrive (v69): [{ path, l }] dalla più recente. */
+async function cfgVersioniOd() {
+  if (!OD.account || !navigator.onLine) return [];
+  const RE = /^configurazione_(\d{4})-(\d{2})\.json$/;
+  return (await OD.list(CFG_DIR)).map(f => [f.name, RE.exec(f.name)]).filter(x => x[1])
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([n, m]) => ({ path: CFG_DIR + n, l: 'Inizio di ' + new Date(+m[1], +m[2] - 1, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' }) }));
+}
+/* Impostazioni → Modelli → «Prendi da OneDrive» (v69): i modelli si prendono dalla configurazione su OneDrive,
+   senza passare dal selettore di file del telefono. Si sceglie modello per modello. */
+function CfgModelliCard({ settings, setSettings, onTemplates }) {
+  const [, force] = useState(0); const [busy, setBusy] = useState(false); const [cfg, setCfg] = useState(null);
+  useEffect(() => OD.subscribe(() => force(x => x + 1)), []);
+  if (!OD.configured(settings) || !OD.account) return null;
+  const cerca = async () => {
+    if (!navigator.onLine) { toast('Sei offline: riprova quando c\'è rete'); return; }
+    setBusy(true);
+    try { const c = await cfgDaOneDrive(); if (c) setCfg(c); else toast('Su OneDrive non c’è ancora una configurazione: salvala da un dispositivo che ha i modelli'); }
+    catch (e) { fail('Modelli non letti da OneDrive', e); }
+    setBusy(false);
+  };
+  return html`<div class="card">
+    <p class="lead mt-0 mb-0">I modelli sono anche nella tua configurazione su OneDrive. Se dal telefono non riesci a sceglierli, prendili da lì.</p>
+    <button class="btn block mt-3" disabled=${busy} onClick=${cerca}>${busy ? html`<div class="spin" />` : html`<${Icon} n="share" s=${17} />`} Prendi da OneDrive</button>
+    ${cfg && html`<${CfgModelliSheet} cfg=${cfg} settings=${settings} setSettings=${setSettings} onTemplates=${onTemplates} onClose=${() => setCfg(null)} />`}
+  </div>`;
+}
+function CfgModelliSheet({ cfg, settings, setSettings, onTemplates, onClose }) {
+  useBackClose(onClose);
+  const [righe, setRighe] = useState(null); const [sel, setSel] = useState({}); const [busy, setBusy] = useState(false);
+  useEffect(() => { (async () => {
+    const mio = await tplSigTutti(); const out = [], on = {};
+    for (const t of Object.values(TEMPLATES)) {
+      const b64 = (cfg.templates || {})[t.key]; if (typeof b64 !== 'string') continue;
+      const sig = ((cfg.tplSig || {})[t.key]) || await _tplImpronta(b64ToBuf(b64));
+      const st = !mio[t.key] ? 'manca' : sig === mio[t.key] ? 'uguale' : 'diverso';
+      out.push({ t, st }); on[t.key] = st !== 'uguale';
+    }
+    setRighe(out); setSel(on);
+  })().catch(e => { fail('Modelli non letti', e); onClose(); }); }, []);
+  const scelti = Object.keys(sel).filter(k => sel[k]);
+  const quando = cfg.savedAt ? quandoIt(cfg.savedAt) : '';
+  const go = async () => {
+    setBusy(true);
+    try {
+      const res = await applicaConfig(cfg, settings, '', { modelli: true, soloModelli: scelti });
+      setSettings(res.settings); onTemplates && onTemplates();
+      toast(res.nTpl === 1 ? 'Modello preso da OneDrive' : res.nTpl + ' modelli presi da OneDrive');
+      onClose();
+    } catch (e) { fail('Modelli non presi da OneDrive', e); }
+    setBusy(false);
+  };
+  const ST = { manca: ['Non è su questo dispositivo', 'var(--danger)'], diverso: ['Diverso da quello qui', 'var(--warn)'], uguale: ['Uguale a quello qui', 'var(--ok)'] };
+  return html`<div class="sheet-ov" onClick=${e => e.target === e.currentTarget && onClose()}><div class="sheet" role="dialog" aria-label="Modelli da OneDrive">
+    <div class="sheet-grab"></div>
+    <div class="sheet-nav"><button class="btn link" onClick=${onClose}>Annulla</button><b>Modelli da OneDrive</b><span></span></div>
+    <div class="sheet-body">
+      <p class="lead lead-gap">Modelli della configurazione salvata${quando ? ' il ' + quando : ''}. Scegli quali prendere.</p>
+      ${righe === null ? html`<div class="spin" />` : !righe.length ? html`<div class="notice">Nella configurazione su OneDrive non ci sono modelli.</div>` : html`<div class="card tight">
+        ${righe.map(({ t, st }) => html`<label class="fg-sw" key=${t.key}><span><b class="fw-6">${t.label}</b><br /><small class="lock" style=${'color:' + ST[st][1]}>${ST[st][0]}</small></span>
+          <${Toggle} on=${!!sel[t.key]} label=${t.label} set=${v => setSel(x => ({ ...x, [t.key]: v }))} /></label>`)}
+      </div>`}
+      <div class="stack mt-4">
+        <button class="btn pri block" disabled=${busy || !scelti.length} onClick=${go}>${busy ? html`<div class="spin" />` : ''} ${scelti.length > 1 ? 'Prendi ' + scelti.length + ' modelli' : 'Prendi il modello'}</button>
+        <button class="btn block" disabled=${busy} onClick=${onClose}>Annulla</button>
+      </div>
+    </div></div></div>`;
 }

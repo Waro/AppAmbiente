@@ -3,6 +3,17 @@
    Testi generici, senza dati reali: il file è pubblico. */
 
 const NOVITA = [
+  { v: 69, data: '2026-12-17', tipo: 'minore', titolo: 'OneDrive più affidabile tra telefono e PC',
+    voci: [
+      'L’attività aperta sul telefono arriva sul PC anche senza chiuderla e senza forzare l’invio.',
+      'Con Nembo aperto sul PC le attività arrivano da sole: un controllo ogni 3 minuti, e uno quando blocchi il telefono.',
+      'I video lunghi non fermano più la sincronizzazione delle attività, e il PC non aspetta più i video già tolti dal telefono.',
+      'Ogni attività ha una sola cartella su OneDrive, uguale su telefono e PC. Se aggiungi cliente o sito, la cartella cambia nome invece di crearne una nuova.',
+      'Se sostituisci una foto o annoti di nuovo una planimetria, il file nuovo entra nella stessa cartella con «_rev1», «_rev2»… accanto a quello di prima. Le foto nuove si aggiungono e basta.',
+      'In Impostazioni → Modelli c’è «Prendi da OneDrive»: prendi i modelli dalla tua configurazione su OneDrive, senza cercarli tra i file del telefono.',
+      'Nel ripristino della configurazione scegli la copia (l’ultima o quella di inizio mese) e cosa prendere: modelli, nome del tecnico, firma, preferenze.',
+      'Se il telefono non riesce a leggere un modello scelto da OneDrive, Nembo riprova e ti dice cosa fare.',
+      'Vedi la percentuale del caricamento su OneDrive e della sincronizzazione.' ] },
   { v: 68, data: '2026-12-03', tipo: 'minore', titolo: 'Report con il modello giusto, elenchi più leggibili',
     voci: [
       'Quando carichi un modello Word nuovo, i report già fatti restano come sono: sotto il file compare «Fatto con il modello di prima», e «Rigenera» lo rifà con quello caricato ora.',

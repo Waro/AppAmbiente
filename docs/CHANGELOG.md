@@ -4,6 +4,22 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Nem
 
 ## [Non rilasciato]
 
+## [nembo-v69] — 2026-12-17
+
+### Corretto
+- **Attività aperta e sincronizzazione** (`Sync.run` in `js/sync.js`): l'attività aperta sullo schermo va su OneDrive come le altre; resta ferma solo se nello stesso giro è cambiata anche su OneDrive (`rinviati`). Prima sul telefono restava ferma finché non si chiudeva, e sul PC non arrivava senza forzare l'invio.
+- **File che non arriveranno** (`pullBlobs`, `pushBlobs`): i blob senza voce nel record remoto (video già caricati e tolti dal telefono) o con `grande: 1` (oltre 60 MB) non si aspettano più, e un file oltre 60 MB non blocca l'invio dell'attività. Prima l'attività sul PC restava in `sync_attesa` per sempre, con l'avviso a ogni giro.
+- **PC sempre aperto** (`Sync.start`): controllo ogni 3 minuti con l'app in primo piano e un giro quando l'app va in secondo piano. Prima si sincronizzava solo tornando sulla scheda dopo 2 minuti.
+- **Selettore dei file su Android** (`leggiFileScelto`, `ACCEPT_DOCX`, `ACCEPT_XLSX`, `ACCEPT_PDF` in `js/core.js`): lettura ripetuta per i file di OneDrive non ancora scaricati e messaggio chiaro; `application/octet-stream` ammesso nei modelli; la configurazione si riconosce dal contenuto anche senza `.json` nel nome.
+
+### Aggiunto
+- **Una cartella per attività su tutti i dispositivi** (`_nembo/cartelle.json`, `odCartelleCarica`, `odCartellaPer`, `odCartelleSalva`, `odCartelleAllinea`, `odCartellaRinominata`, `OD.rinomina`, `OD.pulisci` in `js/onedrive.js`): il nome della cartella è condiviso; quando cambiano codice, cliente o sito la cartella si rinomina invece di nascerne una nuova; le copie da conflitto usano la cartella dell'originale (`dati_copia.json`).
+- **Revisioni dentro la cartella** (`odNomeRev`, al posto di `odGiaCaricato`): stesso nome e peso → già caricato; stesso nome e contenuto diverso → `_rev1`, `_rev2`…, senza sostituire. Vale per foto, allegati, video e planimetrie annotate (prima sostituite a ogni invio).
+- **Modelli da OneDrive** (`CfgModelliCard`, `CfgModelliSheet` in `js/config.js`): in Impostazioni → Modelli, modello per modello, con lo stato (non su questo dispositivo, diverso, uguale). `applicaConfig` accetta `soloModelli`.
+- **Ripristino della configurazione con scelta** (`CfgRestoreSheet`, `cfgVersioniOd`, `cfgDaOneDrive(path)`): copia (ultima o di inizio mese) e parti da prendere.
+- **Percentuale** (`SyncBar`, `syncLabel`, `.prog-bar`): sincronizzazione «Ricevo · 40 %» / «Invio · 60 %» nel menu laterale e in Impostazioni → OneDrive con la barra; caricamento su OneDrive con «40 % · 12 di 30».
+- **Avviso sui dati del dispositivo** (`SyncCard`): se il browser non garantisce di tenere i dati (`navigator.storage.persisted()` falso), invito a installare Nembo come app.
+
 ## [nembo-v68] — 2026-12-03
 
 ### Corretto

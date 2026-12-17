@@ -10,7 +10,7 @@ function TemplateRow({ name, t, onChange }) {
   const pick = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try {
-      const bytes = await f.arrayBuffer();
+      const bytes = await leggiFileScelto(f, OD.account ? 'tocca «Prendi da OneDrive» in cima a questa pagina' : '');
       await checkTemplate(name, bytes);
       await DB.set(t.key, bytes); await tplSigSalva(t.key, bytes); stato(); toast('Modello salvato'); onChange && onChange(); cfgOdSchedule();
     } catch (err) { fail('Modello non valido', err); }
@@ -19,7 +19,7 @@ function TemplateRow({ name, t, onChange }) {
     <div class="tb-grow"><div style="font-size:var(--fs-base);font-weight:600;white-space:normal">${t.label}</div>
       <div class=${'lock'} style=${has === 'vecchio' ? 'color:var(--warn)' : has ? 'color:var(--ok)' : 'color:var(--danger)'}>${has === null ? '' : has === 'vecchio' ? 'Da sostituire: manca «Approvato da»' : has ? 'Caricato su questo dispositivo' : 'Da caricare'}</div></div>
     <button class="btn sm" onClick=${() => inp.current.click()}>${has ? 'Sostituisci' : 'Carica'}</button>
-    <input ref=${inp} type="file" accept=${t.docx ? '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document' : t.xlsx ? '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf'} hidden onChange=${pick} /></div>`;
+    <input ref=${inp} type="file" accept=${t.docx ? ACCEPT_DOCX : t.xlsx ? ACCEPT_XLSX : ACCEPT_PDF} hidden onChange=${pick} /></div>`;
 }
 
 /* Impostazioni: un elenco a gruppi (come le Impostazioni di iPhone) e una pagina per voce.
@@ -66,7 +66,6 @@ function Settings({ settings, setSettings, onTemplates, go, page, wide, unreadEr
   const pickLook = patch => setLookSt(setLook(patch));
   const loadCfg = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    if (!/\.json$/i.test(f.name || '')) { toast('Seleziona un file .json (hai scelto "' + (f.name || 'file senza nome') + '")'); return; }
     if (!confirm('Caricare la configurazione? Sostituisce le impostazioni e i modelli presenti (la firma salvata resta).')) return;
     try {
       const res = await importConfig(f, s);
@@ -124,7 +123,8 @@ function Settings({ settings, setSettings, onTemplates, go, page, wide, unreadEr
     <${CfgOdCard} settings=${s} set=${set} onRestore=${cercaCfg} />`;
       case 'onedrive': return html`<${OneDriveSettings} settings=${s} set=${set} />
     <${SyncCard} settings=${s} set=${set} />`;
-      case 'modelli': return html`<div class="card tight"><p class="lead" style="margin:var(--sp-1) 0 var(--sp-2)">I moduli aziendali (PDF per l'Ambiente, Word per l'HSE) non sono nell'app pubblicata: caricali qui dal telefono o da OneDrive. Restano solo su questo dispositivo e finiscono nel file di configurazione e nel backup.</p>
+      case 'modelli': return html`<${CfgModelliCard} settings=${s} setSettings=${x => { setSettings(x); setK(n => n + 1); }} onTemplates=${() => { setK(n => n + 1); onTemplates && onTemplates(); }} />
+      <div class="card tight" key=${'tpl' + k}><p class="lead" style="margin:var(--sp-1) 0 var(--sp-2)">I moduli aziendali (PDF per l'Ambiente, Word per l'HSE) non sono nell'app pubblicata: caricali qui dal telefono o da OneDrive. Restano su questo dispositivo e finiscono nel file di configurazione e nel backup.</p>
       ${Object.entries(TEMPLATES).map(([name, t]) => html`<${TemplateRow} key=${name} name=${name} t=${t} onChange=${onTemplates} />`)}</div>`;
       case 'dispositivo': return html`<${ArchiviaCard} />
         <${WipeCard} />`;

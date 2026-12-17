@@ -396,7 +396,7 @@ Stati calcolati, non salvati: `avanzDi` (v63), `radonStato`, `attAperta`, `photo
 | `settings` | impostazioni (§ 4.11) |
 | `tpl_radon`, `tpl_scheda`, `tpl_scheda_xlsx`, `tpl_hs_esteso`, `tpl_hs_sintetico`, `tpl_vs` | modelli aziendali (ArrayBuffer) |
 | `lastBackup`, `notifiche` (ultime 200), `novita_vista`, `benvenuto_visto`, `hs_frasi` | stato dell'app |
-| `od_synced`, `od_sent`, `od_folders`, `od_files`, `od_log` | caricamento su OneDrive |
+| `od_synced`, `od_sent`, `od_folders`, `od_files`, `od_log` | caricamento su OneDrive; `od_folders` dalla v69 è la copia locale di `_nembo/cartelle.json` |
 | `sync_state`, `sync_blobs`, `sync_del`, `sync_last` | sincronizzazione |
 | `sync_attesa` | `{ id attività: istante }`: attività arrivate con dei file non ancora su OneDrive, da riprovare al giro dopo (v68) |
 | `tpl_sig` | `{ chiave del modello: impronta }`: entra nell'impronta dei file generati (v68) |
@@ -433,10 +433,12 @@ OneDrive › App › <nome dell'app in Entra ID>/
 ├── <codice attività o luogo>/        ← «Invia a OneDrive»: cartelle leggibili
 │   ├── foto/  documenti/  firme/  aria/  planimetrie  video/   ← video: solo degli appunti (v57)
 │   ├── Scheda_campioni_MCA.pdf  Riepilogo_campioni.docx …
-│   └── dati.json                     ← l'intero record
+│   ├── foto/C1_1.jpg  foto/C1_1_rev1.jpg ← foto sostituita: la nuova accanto alla vecchia (v69)
+│   └── dati.json                     ← l'intero record (dati_copia.json per una copia da conflitto)
 └── _nembo/                           ← uso interno
     ├── records/<id>.json             ← { app, kind: 'sync', version, record, blobs, savedAt } o lapide
     ├── blobs/<blobId>                ← foto e file, una volta sola
+    ├── cartelle.json                 ← { app, kind: 'cartelle', version: 1, cartelle: { id attività: nome cartella }, savedAt } (v69)
     ├── chiavi/<impronta>.json        ← chiave pubblica di ogni dispositivo
     ├── config/configurazione.json    ← configurazione (v51)
     ├── config/configurazione_AAAA-MM.json ← primo salvataggio di ogni mese

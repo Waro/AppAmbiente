@@ -112,9 +112,10 @@ async function fileRigeneraVecchi(r, s) {
   return out;
 }
 async function fileUpload(r, d, e, blob) {
-  const folders = (await DB.get('od_folders')) || {};
-  if (!folders[r.id]) { folders[r.id] = recordLabel(r) || r.id; await DB.set('od_folders', folders); }
-  const res = await OD.upload([folders[r.id], ...fileSegs(d, e.rev)], blob, { type: d.type, replace: true });
+  const C = await odCartelleCarica();
+  const dir = await odCartellaPer(C, r);
+  if (C.cambiato) await odCartelleSalva(C).catch(err => console.warn('cartelle su OneDrive', err));
+  const res = await OD.upload([dir, ...fileSegs(d, e.rev)], blob, { type: d.type, replace: true });
   await fileMarkSent(e.blobId, res);
   toast('Caricato su OneDrive: ' + e.name);
 }

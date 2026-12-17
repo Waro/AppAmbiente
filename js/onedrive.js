@@ -241,8 +241,22 @@ const OD = (() => {
 
   // percorso finale di un file (segmenti ripuliti ed estensione dal tipo): serve ai controlli prima del caricamento (v68)
   const percorso = (segments, type) => decodeURIComponent(buildPath(segments, type));
+  /* Rinomina una cartella delle attività (v69), solo al primo livello della cartella dell'app.
+     Restituisce il nome nuovo; se la cartella non c'è ancora, il nome nuovo vale da subito;
+     se il nome nuovo è già usato da un'altra cartella (409) restituisce null e resta quella di prima. */
+  async function rinomina(da, a) {
+    const x = cleanSegment(da), y = cleanSegment(a);
+    if (x === y) return y;
+    const t = await token({ silent: true });
+    const r = await gFetch(`${ROOT}:/${encodeURIComponent(x)}`, {
+      method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: y }) });
+    if (r.status === 404) return y;
+    if (r.status === 409) return null;
+    if (!r.ok) throw await gErr(r);
+    return y;
+  }
   return {
-    configured, init, login, logout, token, upload, me, sniff, putRaw, list, getRaw, elenco, percorso,
+    configured, init, login, logout, token, upload, me, sniff, putRaw, list, getRaw, elenco, percorso, rinomina, pulisci: cleanSegment,
     get account() { return account; },
     get error() { return lastError; },
     subscribe(f) { listeners.add(f); return () => listeners.delete(f); },
@@ -260,13 +274,90 @@ function odElenchiCache() {
     return m.get(dir);
   };
 }
-async function odGiaCaricato(leggi, segs, type, size) {
+/* Nome del file nella cartella (v69). Stesso nome e stesso peso: è già su OneDrive, non si ricarica.
+   Stesso nome ma contenuto diverso (foto sostituita, planimetria annotata di nuovo, versione di un altro dispositivo):
+   il file nuovo prende «_rev1», «_rev2»… accanto a quello di prima, che non si tocca. Niente più copie «… 1» di OneDrive.
+   Il nome scelto si segna subito nell'elenco, così due invii in parallelo non prendono lo stesso. */
+async function odNomeRev(leggi, segs, type, size) {
   try {
     const path = OD.percorso(segs, type);
-    const i = path.lastIndexOf('/'); if (i < 0) return null;
-    const m = await leggi(path.slice(0, i));
-    return m.get(path.slice(i + 1)) === size ? path : null;
-  } catch (e) { return null; }
+    const i = path.lastIndexOf('/'); if (i < 0) return { segs, gia: null };
+    const dir = path.slice(0, i), file = path.slice(i + 1);
+    const m = await leggi(dir);
+    const p = file.lastIndexOf('.'), base = p > 0 ? file.slice(0, p) : file;
+    for (let n = 0; n < 100; n++) {
+      const cand = n ? base.slice(0, 72) + '_rev' + n : base;
+      const nome = OD.percorso([cand], type);
+      if (!m.has(nome)) { m.set(nome, size); return { segs: [...segs.slice(0, -1), cand], gia: null }; }
+      if (m.get(nome) === size) return { segs, gia: dir + '/' + nome };
+    }
+  } catch (e) { console.warn('nome su OneDrive', e); }
+  return { segs, gia: null };
+}
+
+/* ---------------- una cartella per attività, uguale su tutti i dispositivi (v69) ----------------
+   _nembo/cartelle.json: { app, kind: 'cartelle', version, cartelle: { [id attività]: nome della cartella } }.
+   Prima ogni dispositivo sceglieva il nome per conto suo (od_folders, solo in locale): se sul PC l'attività aveva
+   già cliente e sito, nasceva una seconda cartella. Ora il nome si legge da qui; quello di OneDrive vince su quello
+   del dispositivo, e i nomi che OneDrive non conosce ancora si aggiungono. Una copia nata da un conflitto
+   (copiaDi) usa la cartella dell'originale. Se cambiano codice, cliente o sito la cartella si rinomina. */
+const OD_CARTELLE = '_nembo/cartelle.json';
+const cartellaOk = v => typeof v === 'string' && v.length > 0 && v.length <= 160 && !/[\\/]|\.\./.test(v);
+async function odCartelleCarica() {
+  const loc = (await DB.get('od_folders')) || {};
+  let rem = null;
+  if (OD.account && navigator.onLine) {
+    try {
+      const b = await OD.getRaw(OD_CARTELLE);
+      if (b) { const j = JSON.parse(await b.text()); if (isObj(j) && j.app === 'nembo' && isObj(j.cartelle)) rem = j.cartelle; }
+      else rem = {};
+    } catch (e) { console.warn('cartelle su OneDrive', e); }
+  }
+  const map = {}; let cambiato = false;
+  for (const [id, v] of Object.entries(rem || {})) if (cartellaOk(v)) map[id] = v;
+  for (const [id, v] of Object.entries(loc)) {
+    if (!cartellaOk(v)) continue;
+    if (!map[id]) { map[id] = v; if (rem) cambiato = true; } else if (map[id] !== v) cambiato = true;
+  }
+  return { map, cambiato, remota: !!rem };
+}
+async function odCartelleSalva(C) {
+  await DB.set('od_folders', C.map);
+  if (!C.remota || !OD.account || !navigator.onLine) return;
+  await OD.putRaw(OD_CARTELLE, new Blob([JSON.stringify({ app: 'nembo', kind: 'cartelle', version: 1, cartelle: C.map, savedAt: Date.now() })], { type: 'application/json' }), 'application/json');
+  C.cambiato = false;
+}
+// cartella da usare per l'attività: la stessa di prima, rinominata se il nome dell'attività è cambiato
+async function odCartellaPer(C, r) {
+  const nuovo = OD.pulisci(recordLabel(r) || r.id);
+  const cur = C.map[r.id];
+  if (!cur) {
+    C.map[r.id] = r.copiaDi && C.map[r.copiaDi] ? C.map[r.copiaDi] : nuovo;
+    C.cambiato = true; return C.map[r.id];
+  }
+  const vecchio = OD.pulisci(cur);
+  if (vecchio === nuovo || r.copiaDi || !C.remota) return cur;
+  let fatto = null;
+  try { fatto = await OD.rinomina(vecchio, nuovo); } catch (e) { console.warn('cartella non rinominata', e); }
+  if (!fatto) return cur;
+  for (const [k, v] of Object.entries(C.map)) if (OD.pulisci(v) === vecchio) C.map[k] = fatto;
+  C.cambiato = true;
+  await odCartellaRinominata(vecchio, fatto);
+  await odLog({ path: vecchio + ' → ' + fatto, size: 0 });
+  return fatto;
+}
+// dopo la rinomina: i percorsi registrati passano al nome nuovo; i collegamenti web vecchi non vanno più, si aprono i file dal dispositivo
+function odCartellaRinominata(da, a) {
+  return odInSerie(async () => {
+    const sent = (await DB.get('od_sent')) || {}, urls = (await DB.get('od_files')) || {};
+    for (const [id, p] of Object.entries(sent)) if (typeof p === 'string' && p.startsWith(da + '/')) { sent[id] = a + p.slice(da.length); delete urls[id]; }
+    await DB.set('od_sent', sent); await DB.set('od_files', urls);
+  });
+}
+// dalla sincronizzazione: porta su OneDrive i nomi che conosce solo questo dispositivo (attività inviate prima della v69)
+async function odCartelleAllinea() {
+  const C = await odCartelleCarica();
+  if (C.remota && C.cambiato) await odCartelleSalva(C);
 }
 
 /* ---------------- sincronizzazione di un record ---------------- */
@@ -313,7 +404,7 @@ async function odRecordItems(r, settings) {
   // Dalla v58b «Invia a OneDrive» non genera nulla: carica solo ciò che c'è.
   for (const d of recDocs(r, s)) for (const e of fileRevs(r, d)) if (e.blobId) items.push({ kind: 'fileblob', blobId: e.blobId, type: d.type, segs: fileSegs(d, e.rev) });
   const { _new, ...data } = r;
-  items.push({ kind: 'json', segs: ['dati'], make: async () => JSON.stringify({ app: 'nembo', version: 1, record: data }, null, 1) });
+  items.push({ kind: 'json', segs: [r.copiaDi ? 'dati_copia' : 'dati'], make: async () => JSON.stringify({ app: 'nembo', version: 1, record: data }, null, 1) });
   return items;
 }
 
@@ -325,8 +416,8 @@ function Progress() {
   const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
   return html`<div class="ov"><div class="modal" role="status" aria-live="polite">
     <h4>${p.title}</h4><p>${p.text}</p>
-    <div style="height:8px;background:var(--track);border-radius:var(--r-xs);overflow:hidden"><div style=${'height:100%;background:var(--blue);width:' + pct + '%'}></div></div>
-    <div class="lock mt-2">${p.done} / ${p.total}</div>
+    <div class="prog-bar" role="progressbar" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100"><div style=${'width:' + pct + '%'}></div></div>
+    <div class="lock mt-2">${pct} % · ${p.done} di ${p.total}</div>
     ${p.onStop && html`<button class="btn block mt-3" onClick=${p.onStop}>Interrompi</button>`}
   </div></div>`;
 }
@@ -404,16 +495,18 @@ async function odSyncVai(records, settings) {
   }
   records = aggiornate;
   const sent = (await DB.get('od_sent')) || {};
-  const folders = (await DB.get('od_folders')) || {};
+  // cartella di ogni attività: la stessa su tutti i dispositivi, rinominata se cliente o sito sono cambiati (v69)
+  const C = await odCartelleCarica();
+  const folders = {};
   const plan = [];
   for (const r of records) {
-    if (!folders[r.id]) folders[r.id] = recordLabel(r) || r.id;
+    folders[r.id] = await odCartellaPer(C, r);
     for (const it of await odRecordItems(r, settings)) {
       if ((it.kind === 'blob' || it.kind === 'fileblob' || it.kind === 'video') && sent[it.blobId]) continue;
       plan.push({ ...it, folder: folders[r.id], recId: r.id });
     }
   }
-  await DB.set('od_folders', folders);
+  try { await odCartelleSalva(C); } catch (e) { console.warn('cartelle su OneDrive', e); }
   // Verifico l'accesso una volta sola prima di iniziare: se va rinnovato, meglio fermarsi subito
   // che far fallire ogni file con lo stesso errore.
   try { await OD.token(); }
@@ -435,20 +528,25 @@ async function odSyncVai(records, settings) {
         // foto e PDF riconosciuti dal contenuto; Word solo se il controllo degli allegati lo ammette
         type = await OD.sniff(b.blob) || await tipoFileArrivo(b.blob, b).then(t => t === MIME_DOCX ? t : null);
         if (!type) { errors.push({ path: it.folder + '/' + it.segs.join('/'), msg: 'tipo di file non ammesso, saltato', code: 'TIPO' }); done++; return; }
-        const gia = await odGiaCaricato(leggiDir, [it.folder, ...it.segs], type, b.blob.size);
-        if (gia) { sent[it.blobId] = gia; await odSegnaInviato(it.blobId, gia); it._ok = true; done++; return; } // già su OneDrive: non se ne fa una copia
-        blob = b.blob; replace = false;
+        const nr = await odNomeRev(leggiDir, [it.folder, ...it.segs], type, b.blob.size);
+        if (nr.gia) { sent[it.blobId] = nr.gia; await odSegnaInviato(it.blobId, nr.gia); it._ok = true; done++; return; } // già su OneDrive: non se ne fa una copia
+        it.segs = nr.segs.slice(1); blob = b.blob; replace = false;
       } else if (it.kind === 'video') {
         const b = await DB.getBlob(it.blobId); if (!b) { it._ok = true; done++; return; }
         type = await OD.sniff(b.blob);
         if (!type || !/^video\//.test(type)) { errors.push({ path: it.folder + '/' + it.segs.join('/'), msg: 'formato video non riconosciuto, saltato', code: 'TIPO' }); done++; return; }
-        blob = b.blob; replace = false;
+        const nr = await odNomeRev(leggiDir, [it.folder, ...it.segs], type, b.blob.size);
+        if (nr.gia) { await fileMarkSent(it.blobId, { path: nr.gia }); sent[it.blobId] = nr.gia; await removeBlob(it.blobId); it._ok = true; done++; return; }
+        it.segs = nr.segs.slice(1); blob = b.blob; replace = false;
       } else if (it.kind === 'fileblob') {
         const b = await DB.getBlob(it.blobId); if (!b) { it._ok = true; done++; return; }
         blob = b.blob; type = it.type; replace = true;
       } else if (it.kind === 'pdfblob') {
         const b = await DB.getBlob(it.blobId); if (!b) { it._ok = true; done++; return; }
-        blob = b.blob; type = 'application/pdf'; replace = true;
+        // planimetria annotata di nuovo: la versione nuova entra come _rev accanto a quella di prima (v69)
+        const nr = await odNomeRev(leggiDir, [it.folder, ...it.segs], 'application/pdf', b.blob.size);
+        if (nr.gia) { it._ok = true; done++; return; }
+        it.segs = nr.segs.slice(1); blob = b.blob; type = 'application/pdf'; replace = false;
       } else if (it.kind === 'office') {
         blob = await it.make(); type = it.type; replace = true;
       } else if (it.kind === 'pdf') { blob = new Blob([await it.make()], { type: 'application/pdf' }); type = 'application/pdf'; replace = true; }
@@ -513,8 +611,9 @@ const OdAuto = (() => {
     const sent = (await DB.get('od_sent')) || {};
     const items = (await odRecordItems(r)).filter(it => (it.kind === 'blob' || it.kind === 'video') && !sent[it.blobId]);
     if (!items.length) return;
-    const folders = (await DB.get('od_folders')) || {};
-    if (!folders[r.id]) { folders[r.id] = recordLabel(r) || r.id; await DB.set('od_folders', folders); }
+    const C = await odCartelleCarica();
+    const folders = { [r.id]: await odCartellaPer(C, r) };
+    if (C.cambiato) await odCartelleSalva(C).catch(e => console.warn('cartelle su OneDrive', e));
     const leggiDir = odElenchiCache();
     let nv = 0;
     await inParallelo(items, OD_INSIEME, async it => {
@@ -523,9 +622,9 @@ const OdAuto = (() => {
       let type = await OD.sniff(b.blob);
       if (!type && it.kind === 'blob') type = await tipoFileArrivo(b.blob, b).then(t => t === MIME_DOCX ? t : null);
       if (!type || (it.kind === 'video') !== /^video\//.test(type)) return;
-      const gia = await odGiaCaricato(leggiDir, [folders[r.id], ...it.segs], type, b.blob.size);
-      if (gia) { await odSegnaInviato(it.blobId, gia); return; }
-      const res = await OD.upload([folders[r.id], ...it.segs], b.blob, { type, replace: false });
+      const nr = await odNomeRev(leggiDir, [folders[r.id], ...it.segs], type, b.blob.size);
+      if (nr.gia) { await odSegnaInviato(it.blobId, nr.gia); return; }
+      const res = await OD.upload(nr.segs, b.blob, { type, replace: false });
       await odSegnaInviato(it.blobId, res.path);
       await odLog({ path: res.path, size: b.blob.size }); fileSubs.forEach(f => f());
       if (it.kind === 'video') { await fileMarkSent(it.blobId, res); await removeBlob(it.blobId); nv++; }
