@@ -244,3 +244,34 @@ function SampleRow({ c, mat, open, toggle, onPhoto, children }) {
     ${open && html`<div class="srow-b">${children}</div>`}
   </div>`;
 }
+
+/* D-02 (v70): parti comuni delle schede Campioni di DDA e Mappatura, prima copiate nei due file. */
+// siti già usati per lo stesso cliente, come suggerimenti
+const sitiDi = (records, r) => [...new Set(records.filter(x => x.sito && (!r.cliente || x.cliente === r.cliente)).map(x => x.sito))];
+// elenco dei campioni della matrice aperta: codici, modifica ed eliminazione con «Annulla»
+function campioniOps(r, up, mats, tab) {
+  const renum = (k, list) => renumCamp(r, mats.find(x => x.k === k), list);
+  const nextCode = k => nextCampCode(r, mats.find(x => x.k === k));
+  const setCamp = (k, fn) => up(p => ({ ...p, campioni: { ...p.campioni, [k]: fn(p.campioni[k] || []) } }));
+  const updCamp = (id, patch) => setCamp(tab, l => l.map(c => c.id === id ? { ...c, ...patch } : c));
+  const lastPiano = () => { const l = r.campioni[tab] || []; return l.length ? l[l.length - 1].piano || '' : ''; };
+  const delCamp = c => {
+    const k = tab, i = (r.campioni[k] || []).findIndex(x => x.id === c.id);
+    eliminaConAnnulla({ msg: 'Campione ' + (c.codice || '') + ' eliminato', blobs: blobIds(c),
+      togli: () => setCamp(k, l => renum(k, l.filter(x => x.id !== c.id))), rimetti: () => setCamp(k, l => renum(k, inserisci(l, i, c))) });
+  };
+  return { mat: mats.find(m => m.k === tab), camp: r.campioni[tab] || [], renum, nextCode, setCamp, updCamp, lastPiano, delCamp };
+}
+// planimetrie della scheda Campioni: tasto Planimetria (pianta del piano dell'ultimo campione) e sezione con l'elenco
+function usePlanCampioni(r, up, labels) {
+  const [planReq, setPlanReq] = useState(null);
+  const apriPlan = (list, ref) => { if (!(r.planimetrie || []).length) { scrollToId('plan-' + r.id); toast('Carica prima una planimetria'); return; }
+    const u = (list || [])[(list || []).length - 1]; setPlanReq({ n: Date.now(), piano: u ? u.piano : '', ref: ref || null }); };
+  const plans = r.planimetrie || [];
+  const planSection = html`<div class="sec-h" id=${'plan-' + r.id}><h3>Planimetrie</h3></div>
+    <div class="card"><${PlanList} items=${plans} labels=${labels} apri=${planReq}
+      onAdd=${p => up(q => ({ ...q, planimetrie: [...(q.planimetrie || []), p] }))}
+      onUpdate=${(id, patch) => up(q => ({ ...q, planimetrie: (q.planimetrie || []).map(x => x.id === id ? { ...x, ...patch } : x) }))}
+      onRemove=${async p => { for (const b of blobIds(p)) await removeBlob(b); up(q => ({ ...q, planimetrie: (q.planimetrie || []).filter(x => x.id !== p.id) })); }} /></div>`;
+  return { apriPlan, planSection, plans, planReq };
+}

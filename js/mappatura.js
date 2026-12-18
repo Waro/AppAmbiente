@@ -66,25 +66,13 @@ function MappaturaForm({ rec: initial, records, settings, onSave, onDelete, onSe
   const [T, setT] = useSchede('mappatura', firmeOn ? ['anag', 'camp', 'firme', 'file'] : ['anag', 'camp', 'file'], initial._new, { 's-': 'camp', 'plan-': 'camp' });
 
   const clienti = nomiClienti(records);
-  const siti = [...new Set(records.filter(x => x.sito && (!r.cliente || x.cliente === r.cliente)).map(x => x.sito))];
+  const siti = sitiDi(records, r);
 
   const tab = r.tab === 'fav' ? 'fav' : 'mca';
   const setTab = k => up({ tab: k });
   useEffect(() => { const h = e => { const c = allCampMap(r).find(x => 's-' + x.id === e.detail); if (c && c.k !== tab) setTab(c.k); }; addEventListener('nembo-goto', h); return () => removeEventListener('nembo-goto', h); }, [r]);
-  const mat = MAP_MATS.find(m => m.k === tab);
-  const camp = r.campioni[tab] || [];
-
-  const renum = (k, list) => renumCamp(r, MAP_MATS.find(x => x.k === k), list);
-  const nextCode = k => nextCampCode(r, MAP_MATS.find(x => x.k === k));
-  const setCamp = (k, fn) => up(p => ({ ...p, campioni: { ...p.campioni, [k]: fn(p.campioni[k] || []) } }));
-  const updCamp = (id, patch) => setCamp(tab, l => l.map(c => c.id === id ? { ...c, ...patch } : c));
-  const lastPiano = () => { const l = r.campioni[tab] || []; return l.length ? l[l.length - 1].piano || '' : ''; };
+  const { mat, camp, nextCode, setCamp, updCamp, lastPiano, delCamp } = campioniOps(r, up, MAP_MATS, tab); // D-02
   const addCamp = () => { const id = uid('c'); setCamp(tab, l => [...l, { id, codice: nextCode(tab), descrizione: '', quantita: '', piano: lastPiano(), ubicazione: '', data: today(), foto: [] }]); setOpenS({ [id]: true }); setTimeout(() => scrollToId('s-' + id), 80); };
-  const delCamp = c => {
-    const k = tab, i = (r.campioni[k] || []).findIndex(x => x.id === c.id);
-    eliminaConAnnulla({ msg: 'Campione ' + (c.codice || '') + ' eliminato', blobs: blobIds(c),
-      togli: () => setCamp(k, l => renum(k, l.filter(x => x.id !== c.id))), rimetti: () => setCamp(k, l => renum(k, inserisci(l, i, c))) });
-  };
 
   const importInp = useRef();
   const doImport = e => {
@@ -94,34 +82,16 @@ function MappaturaForm({ rec: initial, records, settings, onSave, onDelete, onSe
     rd.readAsText(f);
   };
 
-  // tasto Planimetria della scheda Campioni: apre la pianta del piano dell'ultimo campione, senza aggiungere campioni
-  const [planReq, setPlanReq] = useState(null);
   const [riep, setRiep] = useState(false);
-  const apriPlan = (list, ref) => { if (!(r.planimetrie || []).length) { scrollToId('plan-' + r.id); toast('Carica prima una planimetria'); return; }
-    const u = (list || [])[(list || []).length - 1]; setPlanReq({ n: Date.now(), piano: u ? u.piano : '', ref: ref || null }); };
   const planLabels = campPlanLabels(r, MAP_MATS);
-  const plans = r.planimetrie || [];
-  const planSection = html`<div class="sec-h" id=${'plan-' + r.id}><h3>Planimetrie</h3></div>
-    <div class="card"><${PlanList} items=${plans} labels=${planLabels} apri=${planReq}
-      onAdd=${p => up(q => ({ ...q, planimetrie: [...(q.planimetrie || []), p] }))}
-      onUpdate=${(id, patch) => up(q => ({ ...q, planimetrie: (q.planimetrie || []).map(x => x.id === id ? { ...x, ...patch } : x) }))}
-      onRemove=${async p => { for (const b of blobIds(p)) await removeBlob(b); up(q => ({ ...q, planimetrie: (q.planimetrie || []).filter(x => x.id !== p.id) })); }} /></div>`;
+  const { apriPlan, planSection } = usePlanCampioni(r, up, planLabels); // tasto Planimetria e sezione (D-02)
 
   return html`<div class="content form">
     <${DetailHead} conclusa=${r.conclusa} eye="Mappatura MCA e FAV" title=${r.codice} sub=${[r.commessa, r.cliente, placeAddr(r)].filter(Boolean).join(' · ')} saved=${saved} onClose=${embedded ? onClose : null} />
     <${Schede} value=${T} set=${setT} tabs=${[{ k: 'anag', l: 'Anagrafica' }, { k: 'camp', l: 'Campioni', n: allCampMap(r).length }, firmeOn && { k: 'firme', l: 'Firme', n: (r.fogli || []).length }, { k: 'file', l: 'File' }].filter(Boolean)} />
     ${T === 'anag' && html`<div class="card"><div class="grid2">
-      <${Inp} cls="full" label="Commessa" placeholder="es. 000/26" value=${r.commessa} set=${v => up({ commessa: v })} imp=${impOf(r, 'commessa')} />
-      <${Inp} label="Cliente" req list="dl-cli-map" value=${r.cliente} set=${v => up({ cliente: v })} imp=${impOf(r, 'cliente')} />
-      <${Inp} label="Città" value=${r.citta} set=${v => up({ citta: v })} imp=${impOf(r, 'citta')} />
-      <${Inp} cls="full" label="Indirizzo" placeholder="Via e numero civico" value=${r.indirizzo} set=${v => up({ indirizzo: v })} imp=${impOf(r, 'indirizzo')} />
-      <${Inp} label="Sito / codice immobile" placeholder="Facoltativo" list="dl-siti-map" value=${r.sito} set=${v => up({ sito: v })} imp=${impOf(r, 'sito')} />
-      <${Inp} label="Data" type="date" value=${r.data} set=${v => up({ data: v })} />
-      <${OraDurata} ora=${r.ora} durata=${r.durata} stato=${r.stato} tipo=${r.type} drone=${r.drone} set=${p => up(p)} />
-      <${Inp} label="Tecnico" value=${r.tecnico} set=${v => up({ tecnico: v })} />
-    </div>
-    <datalist id="dl-cli-map">${clienti.map(c => html`<option value=${c} />`)}</datalist>
-    <datalist id="dl-siti-map">${siti.map(c => html`<option value=${c} />`)}</datalist></div>
+      <${CampiLuogo} r=${r} up=${up} clienti=${clienti} siti=${siti} req drone />
+    </div></div>
     `}
     ${T === 'camp' && html`
 

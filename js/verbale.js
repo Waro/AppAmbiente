@@ -111,15 +111,8 @@ function VerbaleForm({ rec: initial, records, settings, onSave, onDelete, embedd
     <${DetailHead} conclusa=${r.conclusa} eye="Verbale HSE" title=${r.codice} sub=${[r.commessa, r.cliente, placeAddr(r)].filter(Boolean).join(' · ')} saved=${saved} onClose=${embedded ? onClose : null} />
     <${Schede} value=${T} set=${setT} tabs=${[{ k: 'anag', l: 'Anagrafica' }, { k: 'note', l: 'Osservazioni', n: note.length }, { k: 'file', l: 'File' }]} />
     ${T === 'anag' && html`    <div class="card"><div class="grid2">
-      <${Inp} cls="full" label="Commessa" placeholder="es. 000/26" value=${r.commessa} set=${v => up({ commessa: v })} imp=${impOf(r, 'commessa')} />
-      <${Inp} label="Cliente" list="dl-cli-vs" value=${r.cliente} set=${v => up({ cliente: v })} imp=${impOf(r, 'cliente')} />
-      <${Inp} label="Città" value=${r.citta} set=${v => up({ citta: v })} imp=${impOf(r, 'citta')} />
-      <${Inp} cls="full" label="Indirizzo" placeholder="Via e numero civico" value=${r.indirizzo} set=${v => up({ indirizzo: v })} imp=${impOf(r, 'indirizzo')} />
-      <${Inp} label="Sito / codice immobile" placeholder="Facoltativo" value=${r.sito} set=${v => up({ sito: v })} imp=${impOf(r, 'sito')} />
-      <${Inp} label="Data" type="date" value=${r.data} set=${v => up({ data: v })} />
-      <${OraDurata} ora=${r.ora} durata=${r.durata} stato=${r.stato} tipo=${r.type} set=${p => up(p)} />
-      <${Inp} label="Tecnico" value=${r.tecnico} set=${v => up({ tecnico: v })} />
-    </div><datalist id="dl-cli-vs">${clienti.map(c => html`<option value=${c} />`)}</datalist></div>
+      <${CampiLuogo} r=${r} up=${up} clienti=${clienti} />
+    </div></div>
     <div class="sec-h"><h3>Dati del report</h3></div>
     <div class="card"><div class="grid2">
       <${Inp} cls="full" label="Titolo del sopralluogo" value=${m.titolo} set=${v => setM({ titolo: v })} placeholder=${r.sito || 'es. Sopralluogo HSE'} />

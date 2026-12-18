@@ -563,6 +563,23 @@ function LockView({ label, value, L, cls = '', req }) {
     ${L.changed && html`<small class="impd">Modificato</small>`}</div>`;
 }
 const ImpNote = ({ L, imp, set }) => L.changed ? html`<small class="impd">Valore importato: «${L.show(imp)}» <button type="button" class="btn link sm" onClick=${() => { set(imp); L.lock(); }}>Ripristina</button></small>` : null;
+/* D-01 (v70): campi dell'anagrafica comuni a tutte le attività, nello stesso ordine ovunque:
+   Commessa, Cliente, Città, Indirizzo, Sito, Data, Ora e durata, Tecnico. Prima erano copiati in sei schermate
+   e nel sopralluogo HSE l'ordine era diverso. clienti/siti: suggerimenti; req: cliente obbligatorio;
+   drone: spunta Drone nella programmazione; tecnico: false dove il report ha già «Redatto da» (HSE). */
+function CampiLuogo({ r, up, clienti, siti, req, drone, tecnico = true }) {
+  const dl = 'dl-cli-' + r.type, ds = 'dl-siti-' + r.type;
+  return html`<${Inp} cls="full" label="Commessa" placeholder="es. 000/26" value=${r.commessa} set=${v => up({ commessa: v })} imp=${impOf(r, 'commessa')} />
+      <${Inp} label="Cliente" req=${req} list=${clienti ? dl : undefined} value=${r.cliente} set=${v => up({ cliente: v })} imp=${impOf(r, 'cliente')} />
+      <${Inp} label="Città" value=${r.citta} set=${v => up({ citta: v })} imp=${impOf(r, 'citta')} />
+      <${Inp} cls="full" label="Indirizzo" placeholder="Via e numero civico" value=${r.indirizzo} set=${v => up({ indirizzo: v })} imp=${impOf(r, 'indirizzo')} />
+      <${Inp} label="Sito / codice immobile" placeholder="Facoltativo" list=${siti ? ds : undefined} value=${r.sito} set=${v => up({ sito: v })} imp=${impOf(r, 'sito')} />
+      <${Inp} label="Data" type="date" value=${r.data} set=${v => up({ data: v })} />
+      <${OraDurata} ora=${r.ora} durata=${r.durata} stato=${r.stato} tipo=${r.type} drone=${drone ? r.drone : undefined} set=${p => up(p)} />
+      ${tecnico && html`<${Inp} label="Tecnico" value=${r.tecnico} set=${v => up({ tecnico: v })} />`}
+      ${clienti && html`<datalist id=${dl}>${clienti.map(c => html`<option value=${c} />`)}</datalist>`}
+      ${siti && html`<datalist id=${ds}>${siti.map(c => html`<option value=${c} />`)}</datalist>`}`;
+}
 function Inp({ label, value, set, type = 'text', disabled, placeholder, list, req, cls = '', inputmode, imp }) {
   const L = useLock(imp, value, type);
   if (L.locked) return html`<${LockView} label=${label} value=${value} L=${L} cls=${cls} req=${req} />`;

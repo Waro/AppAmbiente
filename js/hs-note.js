@@ -251,15 +251,9 @@ function HsDatiEst({ r, up }) {
   const setM = patch => up(p => ({ ...p, meta: { ...p.meta, ...patch } }));
   const setImg = (k, id) => up(p => ({ ...p, img: { ...(p.img || {}), [k]: id || undefined } }));
   return html`<div class="card"><div class="grid2">
-      <${Inp} cls="full" label="Sito / codice immobile" placeholder="Facoltativo" value=${r.sito} set=${v => up({ sito: v })} imp=${impOf(r, 'sito')} />
-      <${Inp} cls="full" label="Indirizzo" placeholder="Via e numero civico" value=${r.indirizzo} set=${v => up({ indirizzo: v })} imp=${impOf(r, 'indirizzo')} />
-      <${Inp} label="Città" value=${r.citta} set=${v => up({ citta: v })} imp=${impOf(r, 'citta')} />
-      <${Inp} label="Data" type="date" value=${r.data} set=${v => up({ data: v })} />
-      <${OraDurata} ora=${r.ora} durata=${r.durata} stato=${r.stato} tipo=${r.type} set=${p => up(p)} />
+      <${CampiLuogo} r=${r} up=${up} tecnico=${false} />
       <${Inp} cls="full" label="Presenti al sopralluogo" value=${r.meta.presenti} set=${v => setM({ presenti: v })} imp=${impOf(r, 'meta.presenti')} />
       <${Inp} label="Proprietà" value=${r.meta.proprieta} set=${v => setM({ proprieta: v })} imp=${impOf(r, 'meta.proprieta')} />
-      <${Inp} label="Cliente" value=${r.cliente} set=${v => up({ cliente: v })} imp=${impOf(r, 'cliente')} />
-      <${Inp} label="Commessa" placeholder="es. 000/26" value=${r.commessa} set=${v => up({ commessa: v })} imp=${impOf(r, 'commessa')} />
       <${Inp} label="Protocollo" value=${r.meta.protocollo} set=${v => setM({ protocollo: v })} imp=${impOf(r, 'meta.protocollo')} />
       <${Inp} label="Redatto da" value=${r.meta.redatto} set=${v => setM({ redatto: v })} imp=${impOf(r, 'meta.redatto')} />
       <${Inp} label="Verificato da" value=${r.meta.verificato} set=${v => setM({ verificato: v })} imp=${impOf(r, 'meta.verificato')} />
@@ -305,14 +299,8 @@ function HsDatiSint({ r, up }) {
   const setM = patch => up(p => ({ ...p, meta: { ...p.meta, ...patch } }));
   const setImg = (k, id) => up(p => ({ ...p, img: { ...(p.img || {}), [k]: id || undefined } }));
   return html`<div class="card"><div class="grid2">
+      <${CampiLuogo} r=${r} up=${up} tecnico=${false} />
       <${Inp} label="Fondo" value=${r.meta.fondo} set=${v => setM({ fondo: v })} imp=${impOf(r, 'meta.fondo')} />
-      <${Inp} label="Sito / codice immobile" placeholder="Facoltativo" value=${r.sito} set=${v => up({ sito: v })} imp=${impOf(r, 'sito')} />
-      <${Inp} cls="full" label="Indirizzo" placeholder="Via e numero civico" value=${r.indirizzo} set=${v => up({ indirizzo: v })} imp=${impOf(r, 'indirizzo')} />
-      <${Inp} label="Città" value=${r.citta} set=${v => up({ citta: v })} imp=${impOf(r, 'citta')} />
-      <${Inp} label="Data" type="date" value=${r.data} set=${v => up({ data: v })} />
-      <${OraDurata} ora=${r.ora} durata=${r.durata} stato=${r.stato} tipo=${r.type} set=${p => up(p)} />
-      <${Inp} label="Commessa" placeholder="es. 000/26" value=${r.commessa} set=${v => up({ commessa: v })} imp=${impOf(r, 'commessa')} />
-      <${Inp} label="Cliente" value=${r.cliente} set=${v => up({ cliente: v })} imp=${impOf(r, 'cliente')} />
       <${Inp} label="Emissione" value=${r.meta.emissione} set=${v => setM({ emissione: v })} imp=${impOf(r, 'meta.emissione')} placeholder=${'automatica: ' + meseAnno(r.data)} />
       <${Inp} label="Revisione" value=${r.meta.revisione} set=${v => setM({ revisione: v })} imp=${impOf(r, 'meta.revisione')} />
       <${Inp} label="Protocollo" value=${r.meta.protocollo} set=${v => setM({ protocollo: v })} imp=${impOf(r, 'meta.protocollo')} />
