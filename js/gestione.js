@@ -81,7 +81,7 @@ function AttDettaglio({ r, records, todos, settings, saveRec, removeRec, openRec
 /* ---------------- elenco: tabella e Kanban ---------------- */
 function useFiltriAtt() {
   const leggi = () => { try { return JSON.parse(localStorage.getItem('nembo_att_f') || '{}'); } catch (e) { return {}; } };
-  const [f, setF] = useState(() => ({ vista: 'tab', q: '', bu: '', tipo: '', stato: 'aperte', periodo: '90', ...leggi(), q: '' }));
+  const [f, setF] = useState(() => ({ vista: 'tab', bu: '', tipo: '', stato: 'aperte', periodo: '90', ...leggi(), q: '' }));
   useEffect(() => { try { const { q, ...resto } = f; localStorage.setItem('nembo_att_f', JSON.stringify(resto)); } catch (e) {} }, [f]);
   return [f, p => setF(x => ({ ...x, ...p }))];
 }

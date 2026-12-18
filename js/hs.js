@@ -357,8 +357,6 @@ function HsSchedeForm({ rec: initial, records, settings, onSave, onDelete, onSet
   useEffect(() => { const c = root.current; if (c) c.scrollTop = 0; }, [sec]);
   useEffect(() => { const h = () => setSec(null); addEventListener('nembo-goto', h); return () => removeEventListener('nembo-goto', h); }, []);
   const B = r.base || {};
-  const setM = patch => up(p => ({ ...p, meta: { ...p.meta, ...patch } }));
-  const setImg = (k, id) => up(p => ({ ...p, img: { ...(p.img || {}), [k]: id || undefined } }));
   const setSch = (k, patch) => up(p => ({ ...p, schede: { ...p.schede, [k]: { ...p.schede[k], ...patch } } }));
   const go = d => setSec(cur + d < 0 ? null : cur + d >= secs.length ? null : secs[cur + d].k);
 

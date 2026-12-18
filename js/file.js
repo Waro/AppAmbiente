@@ -139,7 +139,11 @@ async function fileOpen(e) {
   if (urls[e.blobId] && navigator.onLine && /^https:\/\//.test(urls[e.blobId])) { window.open(urls[e.blobId], '_blank', 'noopener'); return; }
   const b = e.blobId && await DB.getBlob(e.blobId);
   if (!b) { toast('Il file non è più su questo dispositivo: aprilo da OneDrive'); return; }
-  if (b.type === PDF_MIME) { const w = window.open(URL.createObjectURL(b.blob), '_blank'); if (w) return; }
+  if (b.type === PDF_MIME) {
+    // l'indirizzo temporaneo si libera dopo 5 minuti: prima il PDF restava in memoria fino alla chiusura dell'app (v70)
+    const u = URL.createObjectURL(b.blob); setTimeout(() => URL.revokeObjectURL(u), 5 * 60000);
+    if (window.open(u, '_blank')) return;
+  }
   await shareFiles([{ blob: b.blob, name: e.name }], e.name);
 }
 

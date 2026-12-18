@@ -478,7 +478,6 @@ async function inParallelo(items, n, fn) {
 async function odSync(records, settings) {
   if (!OD.account) { toast('Collega prima OneDrive in Impostazioni'); return; }
   if (!navigator.onLine) { toast('Sei offline: riprova quando c\'è rete'); return; }
-  let stop = false, wake = null;
   // un caricamento in sottofondo in corso finisce prima, così lo stesso file non parte due volte
   _odManuale = true; if (OdAuto.corsa) await OdAuto.corsa;
   try { return await odSyncVai(records, settings); } finally { _odManuale = false; OdAuto.vai(); }
