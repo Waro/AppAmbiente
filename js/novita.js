@@ -3,6 +3,15 @@
    Testi generici, senza dati reali: il file è pubblico. */
 
 const NOVITA = [
+  { v: 70, data: '2026-12-18', tipo: 'minore', titolo: 'Sincronizzazione più solida',
+    voci: [
+      'Se OneDrive è sotto carico o la rete del telefono cade per un attimo, Nembo riprova da solo invece di fermare la sincronizzazione.',
+      'Un’attività che non si riesce a sincronizzare non blocca più le altre: vanno tutte, e un avviso ti dice quali riprovare.',
+      'Se modifichi un’attività mentre la sincronizzazione è in corso, la tua modifica non viene sovrascritta.',
+      'Due salvataggi a pochi istanti di distanza su telefono e PC non si confondono più.',
+      'Il nome della cartella su OneDrive cambia solo quando invii, non mentre stai ancora scrivendo cliente o sito.',
+      'Se carichi un modello Excel della scheda campioni che non va bene, Nembo te lo dice subito e non in sopralluogo.',
+      'In tutte le attività l’anagrafica ha gli stessi campi nello stesso ordine: Commessa, Cliente, Città, Indirizzo, Sito, Data, Ora e durata.' ] },
   { v: 69, data: '2026-12-17', tipo: 'minore', titolo: 'OneDrive più affidabile tra telefono e PC',
     voci: [
       'L’attività aperta sul telefono arriva sul PC anche senza chiuderla e senza forzare l’invio.',

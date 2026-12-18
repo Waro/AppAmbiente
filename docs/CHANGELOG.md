@@ -4,6 +4,28 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Nem
 
 ## [Non rilasciato]
 
+## [nembo-v70] — 2026-12-18
+
+### Corretto
+- **Sincronizzazione con OneDrive più robusta** (`js/sync.js`, `js/onedrive.js`):
+  - S-01 `gFetch`: fino a 3 tentativi su 429 e 5xx, con `Retry-After` (al massimo 30 s), e sulle richieste cadute con la rete attiva. Prima una sola risposta così fermava tutto il giro.
+  - S-02 `Sync.run`: un'attività che non si riesce a ricevere o inviare non blocca più le altre; si riprova al giro dopo, con l'avviso «N attività non sincronizzate» e i codici. Prima un'attività in errore poteva bloccare l'invio di tutte quelle dopo, a ogni giro.
+  - S-03 `DB.rec`: prima di sostituire un'attività con la versione di OneDrive si rilegge quella del dispositivo; se è cambiata durante il giro non viene sovrascritta.
+  - S-04: versione dei file con l'eTag (`sync_state[id].e`) oltre all'ora di modifica, che OneDrive dà al secondo: due scritture nello stesso secondo non sembrano più la stessa versione.
+- **B-01** `OdAuto.carica`: il caricamento subito non rinomina più la cartella (`odCartellaPer(…, { senzaRinomina: true })`); la rinomina resta in «Invia a OneDrive» e nella scheda File.
+- **B-02** `checkTemplate`: il modello Excel della scheda campioni si prova al caricamento (foglio MASSIVI e, se c'è, ARIA); un modello senza la riga «#» viene rifiutato subito invece di dare errore in sopralluogo.
+
+### Modificato
+- **D-01** `CampiLuogo` (`js/core.js`): campi comuni dell'anagrafica in un solo componente, nello stesso ordine in DDA, Mappatura, RA, Monitoraggio aria, Verbale HSE e Sopralluogo HSE (Commessa, Cliente, Città, Indirizzo, Sito, Data, Ora e durata, Tecnico). Nel sopralluogo HSE prima venivano Sito, Indirizzo e Città, con Cliente e Commessa più in basso. La campagna radon ha campi propri e resta com'è.
+- **D-02** `campioniOps`, `usePlanCampioni`, `sitiDi` (`js/campioni.js`): parti comuni della scheda Campioni di DDA e Mappatura.
+- **D-03** `wrapTesto` (`pdfgen.js`): una sola funzione per andare a capo nei PDF; nelle schede aria ora si spezzano anche le parole più lunghe della riga.
+- **P-01** `odCartelleCarica`: `cartelle.json` in memoria per 60 s; «Invia a OneDrive» lo rilegge sempre.
+- **P-02** `fileOpen`: l'indirizzo temporaneo di un PDF aperto si libera dopo 5 minuti.
+
+### Rimosso
+- **O-01** Frasi ricorrenti e riformulazione dell'HSE (`FrasiSheet`, `RiformulaSheet`, `hsRiformula`, `HS_FRASI`, `HS_TEC_RULES`): già tolte dall'interfaccia nel redesign v56. La chiave `hs_frasi` resta sul dispositivo e non è più usata.
+- **O-02, R-01** variabili mai usate (`setM`, `setImg` in `hs.js`; `stop`, `wake` in `odSync`) e la chiave `q` scritta due volte in `useFiltriAtt`.
+
 ## [nembo-v69] — 2026-12-17
 
 ### Corretto

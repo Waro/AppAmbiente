@@ -397,7 +397,7 @@ Stati calcolati, non salvati: `avanzDi` (v63), `radonStato`, `attAperta`, `photo
 | `tpl_radon`, `tpl_scheda`, `tpl_scheda_xlsx`, `tpl_hs_esteso`, `tpl_hs_sintetico`, `tpl_vs` | modelli aziendali (ArrayBuffer) |
 | `lastBackup`, `notifiche` (ultime 200), `novita_vista`, `benvenuto_visto` | stato dell'app; `hs_frasi` (frasi personali dell'HSE) non è più usata dalla v70 e resta sul dispositivo |
 | `od_synced`, `od_sent`, `od_folders`, `od_files`, `od_log` | caricamento su OneDrive; `od_folders` dalla v69 è la copia locale di `_nembo/cartelle.json` |
-| `sync_state`, `sync_blobs`, `sync_del`, `sync_last` | sincronizzazione |
+| `sync_state`, `sync_blobs`, `sync_del`, `sync_last` | sincronizzazione; `sync_state[id] = { v: updatedAt, m: lastModified, e: eTag, deleted? }` (`e` dalla v70: una versione è già vista se l'eTag è uguale; le voci senza `e` si confrontano con `m`) |
 | `sync_attesa` | `{ id attività: istante }`: attività arrivate con dei file non ancora su OneDrive, da riprovare al giro dopo (v68) |
 | `tpl_sig` | `{ chiave del modello: impronta }`: entra nell'impronta dei file generati (v68) |
 | `chiave_dispositivo`, `chiave_pubblicata`, `chiave_utente`, `chiavi_note` | firma dei backup (chiave privata non esportabile) |

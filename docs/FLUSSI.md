@@ -31,7 +31,7 @@ sequenceDiagram
   S->>S: account collegato? online? giro già in corso?
   S->>OD: 1. lapidi delle attività eliminate qui (sync_del)
   S->>OD: 2. elenco records/ con lastModified
-  loop per ogni file cambiato (lastModified ≠ sync_state.m)
+  loop per ogni file cambiato (eTag ≠ sync_state.e; voci vecchie: lastModified ≠ sync_state.m)
     OD-->>S: record remoto + elenco dei suoi blob
     S->>S: pulisciRecord (stessi controlli del ripristino)
     alt manca in locale
@@ -51,6 +51,8 @@ sequenceDiagram
 ```
 
 Quando parte: dopo il primo caricamento, al collegamento a OneDrive, al ritorno della rete (1,5 s), al ritorno in primo piano se l'ultimo giro ha più di 2 minuti, 20 s dopo un salvataggio, 3 s dopo un'eliminazione, con «Sincronizza ora» e (v51) toccando l'icona in Oggi. Dalla v69 anche quando l'app va in secondo piano (telefono bloccato) e, con l'app in primo piano, ogni 3 minuti (PC lasciato aperto).
+
+Robustezza (v70): `gFetch` riprova fino a 3 volte le risposte 429 e 5xx (aspettando `Retry-After`, al massimo 30 s) e le richieste cadute con la rete attiva. Un'attività che non si riesce a ricevere o inviare finisce in `falliti` e si riprova al giro dopo: le altre vanno avanti e compare l'avviso «N attività non sincronizzate» con i codici. Prima di sostituire un'attività con la versione di OneDrive si rilegge quella del dispositivo (`DB.rec`): se è cambiata durante il giro non si sovrascrive, e al giro dopo il confronto la tratta come conflitto (copia). Il caricamento subito usa la cartella già assegnata senza rinominarla (B-01); `cartelle.json` resta in memoria 60 s (P-01).
 
 File che non arriveranno (v69): un blob senza voce in `blobs` del record remoto (l'altro dispositivo non l'aveva più, come i video già caricati e tolti dal telefono) o con `grande: 1` (oltre 60 MB, resta solo nella cartella leggibile) non si aspetta e non tiene l'attività in `sync_attesa`. In invio, un file oltre 60 MB non ferma più l'attività.
 

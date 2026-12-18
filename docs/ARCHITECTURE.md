@@ -164,6 +164,7 @@ Stato `route = { v, id?, p?, from? }` in `App`; il tasto Indietro (Android e bro
 - Attività aperta (v60): `useAutosave` registra l'attività in `_vDest` già al primo disegno; `vDest()` la restituisce ai componenti che non ricevono `up`, come il tasto Video (`VideoIn`), che salva in `r.video` con `ref` = punto in cui è stato fatto.
 - `recDest(id)` (v68) prende dalla stessa pila l'attività aperta per aggiornarla dall'esterno: la usa l'invio su OneDrive quando rigenera un documento non più aggiornato (`fileRigeneraVecchi`); se non è aperta, `DB.put` più `Sync.refresh()`.
 - Le impostazioni si salvano a ogni modifica (`setSettings`); dalla v51 anche la configurazione su OneDrive, 5 s dopo.
+- Richieste a Graph ripetute fino a 3 volte su 429 e 5xx, con `Retry-After` (v70, `gFetch`); timeout di 30 s più 1 s ogni 32 KB inviati.
 - Invii su OneDrive tre alla volta (`inParallelo`, `OD_INSIEME`, v64); i registri `od_sent`, `od_files`, `od_log` si scrivono uno alla volta (`odInSerie`). Ogni richiesta Graph ha un tempo massimo (`gFetch`, 30 s più il corpo a 32 KB/s).
 - Miniature delle foto negli elenchi create al momento a 256 px e tenute solo in memoria (`thumbUrl`, v64).
 - Immagini e allegati mancanti sul dispositivo ripresi da `_nembo/blobs/` quando servono (`getBlobOd`, `syncBlobDaOneDrive`, v68); gli id cercati senza esito non si richiedono di continuo.
