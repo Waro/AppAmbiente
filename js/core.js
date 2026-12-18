@@ -121,6 +121,7 @@ const DB = (() => {
   }));
   return {
     all: () => tx('records', 'readonly', s => s.getAll()).then(L => (L || []).map(migraRecord)),
+    rec: id => tx('records', 'readonly', s => s.get(id)).then(r => r ? migraRecord(r) : null), // una sola attività (v70)
     put: r => tx('records', 'readwrite', s => s.put(migraRecord(r))),
     del: id => tx('records', 'readwrite', s => s.delete(id)),
     putBlob: b => tx('blobs', 'readwrite', s => s.put(b)),

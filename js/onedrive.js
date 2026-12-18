@@ -103,7 +103,7 @@ const OD = (() => {
 
   // Tempo massimo di una richiesta (v64): con poco campo una richiesta può restare appesa senza errore.
   // 30 s per la risposta più il tempo per inviare il corpo a 32 KB/s (connessione molto lenta).
-  async function gFetch(url, opt = {}) {
+  async function gFetch1(url, opt) {
     const b = opt.body, size = b && b.size != null ? b.size : (typeof b === 'string' ? b.length : 0);
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000 + Math.ceil(size / 32768) * 1000);
     try { return await fetch(url, { ...opt, signal: ac.signal }); }
@@ -111,6 +111,20 @@ const OD = (() => {
       if (ac.signal.aborted) { const err = new Error('la rete non risponde, tempo scaduto'); err.code = 'TIMEOUT'; throw err; }
       throw e;
     } finally { clearTimeout(tm); }
+  }
+  /* S-01 (v70): OneDrive risponde 429 (troppe richieste) o 5xx quando è sotto carico, e con la rete del telefono
+     una richiesta può cadere a metà. Prima bastava una risposta così per fermare tutta la sincronizzazione;
+     ora si riprova fino a 3 volte, aspettando quanto chiede OneDrive (Retry-After, al massimo 30 s). */
+  const RIPROVA = new Set([429, 500, 502, 503, 504]);
+  async function gFetch(url, opt = {}) {
+    for (let n = 1; ; n++) {
+      let r;
+      try { r = await gFetch1(url, opt); }
+      catch (e) { if (e.code === 'TIMEOUT' || n >= 3 || !navigator.onLine) throw e; await new Promise(res => setTimeout(res, 2000 * n)); continue; }
+      if (!RIPROVA.has(r.status) || n >= 3) return r;
+      const ra = parseInt(r.headers.get('Retry-After'), 10);
+      await new Promise(res => setTimeout(res, Math.min(30, ra > 0 ? ra : 2 * n * n) * 1000));
+    }
   }
   // Con più invii insieme due file possono creare la stessa cartella nello stesso momento: Graph risponde 409, si riprova una volta.
   async function gFetch409(url, opt) {
@@ -207,7 +221,7 @@ const OD = (() => {
   async function elenco(dir) {
     if (typeof dir !== 'string' || dir.includes('..')) throw new Error('percorso non ammesso');
     const t = await OD.token({ silent: true });
-    let url = `${ROOT}:/${enc(dir.replace(/\/$/, ''))}:/children?$select=name,size,lastModifiedDateTime&$top=999`;
+    let url = `${ROOT}:/${enc(dir.replace(/\/$/, ''))}:/children?$select=name,size,lastModifiedDateTime,eTag&$top=999`;
     const out = [];
     while (url) {
       const r = await gFetch(url, { headers: { Authorization: 'Bearer ' + t } });

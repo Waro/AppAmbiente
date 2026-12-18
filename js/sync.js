@@ -56,10 +56,16 @@ const Sync = (() => {
     if (!ok) return false; // l’attività va su solo quando tutti i suoi file sono su
     const { _new, ...record } = rec;
     const item = await OD.putRaw(REC + rec.id + '.json', new Blob([JSON.stringify({ app: 'nembo', kind: 'sync', version: 1, record, blobs: metas, savedAt: Date.now() })], { type: 'application/json' }), 'application/json');
-    st[rec.id] = { v: rec.updatedAt || 0, m: item && item.lastModifiedDateTime };
+    st[rec.id] = { v: rec.updatedAt || 0, m: item && item.lastModifiedDateTime, e: item && item.eTag };
     return true;
   }
   let scartati = 0; // file e attività fermati dai controlli in questo giro
+  // versione del file su OneDrive (S-04, v70): l'eTag cambia a ogni scrittura; l'ora di modifica ha i soli secondi,
+  // e due dispositivi che scrivono nello stesso secondo sembravano la stessa versione. Le voci salvate prima hanno solo m.
+  const vers = f => ({ m: f.lastModifiedDateTime, e: f.eTag || undefined });
+  const giaVisto = (s0, f) => !!s0 && (s0.e && f.eTag ? s0.e === f.eTag : s0.m === f.lastModifiedDateTime);
+  // errori che fermano il giro intero: accesso da rinnovare o negato
+  const fatale = e => e.code === 'LOGIN' || /autorizzazione|negato/i.test(e.message || '');
   async function pullBlobs(remote, sent) {
     let missing = 0;
     for (const id of [...new Set(blobIds(remote.record))]) {
@@ -107,57 +113,63 @@ const Sync = (() => {
         const arch = await kv('archiviate', {});
         const locals = await DB.all(); const byId = Object.fromEntries(locals.map(r => [r.id, r]));
         let changed = false;
-        const rinviati = new Set(); let visti = 0;
+        const rinviati = new Set(), falliti = []; let visti = 0;
         for (const f of remoteList) {
           set({ phase: 'run', fase: 'giu', done: ++visti, total: remoteList.length });
           const id = f.name.replace(/\.json$/, '');
           const s0 = st[id];
-          if (s0 && s0.m === f.lastModifiedDateTime && !attesa[id]) continue; // già visto (se mancano file si riprova)
-          if (arch[id] && !byId[id]) { st[id] = { ...(s0 || {}), m: f.lastModifiedDateTime }; continue; } // tolta da questo dispositivo: resta su OneDrive
+          if (giaVisto(s0, f) && !attesa[id]) continue; // già visto (se mancano file si riprova)
+          if (arch[id] && !byId[id]) { st[id] = { ...(s0 || {}), ...vers(f) }; continue; } // tolta da questo dispositivo: resta su OneDrive
           if (id === busyId) { esito.rinviate++; rinviati.add(id); continue; }
-          set({ text: 'Scarico ' + id });
-          const b = await OD.getRaw(REC + f.name); if (!b) continue;
-          let remote; try { remote = JSON.parse(await b.text()); } catch (e) { continue; }
-          if (!remote || remote.app !== 'nembo' || remote.kind !== 'sync') continue;
-          const base = s0 ? s0.v : null, L = byId[id];
-          if (remote.deleted) {
-            if (L && (L.updatedAt || 0) <= remote.deletedAt) {
-              for (const bid of fileIds(L)) await removeBlob(bid);
-              await DB.del(id); delete byId[id]; esito.tolte++; changed = true;
+          // S-02 (v70): un'attività che non si riesce a ricevere non ferma più le altre; si riprova al giro dopo
+          try {
+            set({ text: 'Scarico ' + id });
+            const b = await OD.getRaw(REC + f.name); if (!b) continue;
+            let remote; try { remote = JSON.parse(await b.text()); } catch (e) { continue; }
+            if (!remote || remote.app !== 'nembo' || remote.kind !== 'sync') continue;
+            const base = s0 ? s0.v : null, L = byId[id];
+            if (remote.deleted) {
+              if (L && (L.updatedAt || 0) <= remote.deletedAt) {
+                for (const bid of fileIds(L)) await removeBlob(bid);
+                await DB.del(id); delete byId[id]; esito.tolte++; changed = true;
+              }
+              st[id] = { v: remote.deletedAt, deleted: true, ...vers(f) };
+              continue;
             }
-            st[id] = { v: remote.deletedAt, deleted: true, m: f.lastModifiedDateTime };
-            continue;
-          }
-          const [R] = pulisciRecord(remote.record); if (!R || R.id !== id) { scartati++; continue; }
-          const rV = R.updatedAt || 0;
-          if (!L) {
-            await prendi(remote);
-            await DB.put(R); byId[id] = R; esito.giu++; changed = true;
-          } else if ((L.updatedAt || 0) === rV) {
-            if (attesa[id]) await prendi(remote); // stessa versione, mancavano dei file: riprovo solo quelli
-          } else {
-            const lChanged = base == null || (L.updatedAt || 0) > base, rChanged = base == null || rV > base;
-            if (rChanged && !lChanged) {
+            const [R] = pulisciRecord(remote.record); if (!R || R.id !== id) { scartati++; continue; }
+            const rV = R.updatedAt || 0;
+            if (!L) {
               await prendi(remote);
               await DB.put(R); byId[id] = R; esito.giu++; changed = true;
-            } else if (rChanged && lChanged) {
-              // conflitto: vince la più recente, l'altra diventa una copia
-              await prendi(remote);
-              const when = new Date().toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
-              if (rV > (L.updatedAt || 0)) {
-                const c = await copia(L, `Versione di questo dispositivo, sostituita il ${when} da una modifica più recente`);
-                await DB.put(R); byId[id] = R; byId[c.id] = c; esito.giu++; esito.copie.push(c.codice);
-              } else {
-                const c = await copia(R, `Versione di un altro dispositivo, sostituita il ${when} da una modifica più recente`);
-                esito.copie.push(c.codice); byId[c.id] = c;
-                st[id] = { v: rV, m: f.lastModifiedDateTime }; // la mia versione partirà al punto 3
-                continue;
+            } else if ((L.updatedAt || 0) === rV) {
+              if (attesa[id]) await prendi(remote); // stessa versione, mancavano dei file: riprovo solo quelli
+            } else {
+              const lChanged = base == null || (L.updatedAt || 0) > base, rChanged = base == null || rV > base;
+              if (rChanged && !lChanged) {
+                await prendi(remote);
+                // S-03 (v70): se nel frattempo l'hai modificata qui, la versione di OneDrive non la sovrascrive: ci pensa il giro dopo
+                const L2 = await DB.rec(id);
+                if (L2 && (L2.updatedAt || 0) !== (L.updatedAt || 0)) { rinviati.add(id); continue; }
+                await DB.put(R); byId[id] = R; esito.giu++; changed = true;
+              } else if (rChanged && lChanged) {
+                // conflitto: vince la più recente, l'altra diventa una copia
+                await prendi(remote);
+                const when = new Date().toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+                if (rV > (L.updatedAt || 0)) {
+                  const c = await copia(L, `Versione di questo dispositivo, sostituita il ${when} da una modifica più recente`);
+                  await DB.put(R); byId[id] = R; byId[c.id] = c; esito.giu++; esito.copie.push(c.codice);
+                } else {
+                  const c = await copia(R, `Versione di un altro dispositivo, sostituita il ${when} da una modifica più recente`);
+                  esito.copie.push(c.codice); byId[c.id] = c;
+                  st[id] = { v: rV, ...vers(f) }; // la mia versione partirà al punto 3
+                  continue;
+                }
+                changed = true;
               }
-              changed = true;
+              // solo locale cambiata: parte al punto 3
             }
-            // solo locale cambiata: parte al punto 3
-          }
-          st[id] = { v: rV, m: f.lastModifiedDateTime };
+            st[id] = { v: rV, ...vers(f) };
+          } catch (e) { if (fatale(e)) throw e; falliti.push(byId[id] ? byId[id].codice || id : id); console.warn('sync: ricezione', id, e); }
         }
         await DB.set('sync_state', st); await DB.set('sync_blobs', sent); await DB.set('sync_attesa', attesa);
         if (changed || esito.copie.length) recSubs.forEach(fn => fn());
@@ -168,16 +180,21 @@ const Sync = (() => {
         const total = toPush.reduce((a, r) => a + new Set(blobIds(r)).size + 1, 0);
         let done = 0; const prog = () => set({ fase: 'su', done: Math.min(++done, total), total, text: `Invio ${Math.min(done, total)} di ${total}` });
         for (const r of toPush) {
-          if (await pushRecord(r, st, sent, prog)) esito.su++;
+          // S-02 (v70): un errore su un'attività non blocca l'invio delle altre
+          try { if (await pushRecord(r, st, sent, prog)) esito.su++; else falliti.push(r.codice || r.id); }
+          catch (e) { if (fatale(e)) throw e; falliti.push(r.codice || r.id); console.warn('sync: invio', r.id, e); }
           prog(); await DB.set('sync_state', st);
         }
         try { await odCartelleAllinea(); } catch (e) { console.warn('cartelle su OneDrive', e); }
         const last = Date.now(); await DB.set('sync_last', last);
         const parts = [esito.giu && `${esito.giu} ricevute`, esito.su && `${esito.su} inviate`, esito.tolte && `${esito.tolte} eliminate`, esito.tolteSu && (esito.tolteSu === 1 ? '1 eliminazione inviata' : `${esito.tolteSu} eliminazioni inviate`)].filter(Boolean);
+        if (falliti.length) parts.push(falliti.length === 1 ? '1 da riprovare' : falliti.length + ' da riprovare');
         set({ phase: 'ok', last, text: parts.length ? parts.join(', ') : 'Tutto aggiornato', done: 0, total: 0, fase: '' });
         if (esito.copie.length) notify('warn', 'Sincronizzazione: ' + (esito.copie.length === 1 ? 'un’attività era cambiata su due dispositivi' : esito.copie.length + ' attività erano cambiate su due dispositivi'), {
           detail: 'È rimasta la modifica più recente; l\'altra versione è stata salvata come copia. Controllale e cancella quella che non serve.', items: esito.copie });
         if (esito.mancanti) notify('warn', `Sincronizzazione: ${esito.mancanti} file non ancora su OneDrive`, { detail: 'Le attività sono arrivate, ma alcune foto o allegati non erano ancora stati caricati dall\'altro dispositivo. Riapri Nembo su quel dispositivo con la rete attiva: Nembo li riprende da solo al giro dopo.' });
+        if (falliti.length) notify('warn', `Sincronizzazione: ${falliti.length === 1 ? '1 attività non sincronizzata' : falliti.length + ' attività non sincronizzate'}`, {
+          detail: 'Le altre sono andate. Queste si riprovano da sole al prossimo giro; se l\'avviso torna, tocca «Sincronizza ora» con una rete stabile.', items: [...new Set(falliti)] });
         if (scartati) notify('warn', `Sincronizzazione: ${scartati === 1 ? '1 elemento scartato' : scartati + ' elementi scartati'} dai controlli`, { detail: 'Attività o file arrivati da OneDrive con contenuto non valido o di tipo non ammesso: non sono stati salvati su questo dispositivo.' });
         state.notified = false; // il prossimo errore automatico torna nelle Notifiche
         if (opts.manual) toast(parts.length ? 'Sincronizzato: ' + parts.join(', ') : 'Tutto già sincronizzato');
