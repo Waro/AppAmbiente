@@ -328,7 +328,7 @@ async function odCartelleSalva(C) {
   C.cambiato = false;
 }
 // cartella da usare per l'attività: la stessa di prima, rinominata se il nome dell'attività è cambiato
-async function odCartellaPer(C, r) {
+async function odCartellaPer(C, r, opt = {}) {
   const nuovo = OD.pulisci(recordLabel(r) || r.id);
   const cur = C.map[r.id];
   if (!cur) {
@@ -336,7 +336,7 @@ async function odCartellaPer(C, r) {
     C.cambiato = true; return C.map[r.id];
   }
   const vecchio = OD.pulisci(cur);
-  if (vecchio === nuovo || r.copiaDi || !C.remota) return cur;
+  if (vecchio === nuovo || r.copiaDi || !C.remota || opt.senzaRinomina) return cur;
   let fatto = null;
   try { fatto = await OD.rinomina(vecchio, nuovo); } catch (e) { console.warn('cartella non rinominata', e); }
   if (!fatto) return cur;
@@ -611,8 +611,10 @@ const OdAuto = (() => {
     const sent = (await DB.get('od_sent')) || {};
     const items = (await odRecordItems(r)).filter(it => (it.kind === 'blob' || it.kind === 'video') && !sent[it.blobId]);
     if (!items.length) return;
+    // B-01 (v70): qui la cartella non si rinomina. Il caricamento parte 3 s dopo ogni salvataggio e il nome
+    // potrebbe essere scritto a metà; la rinomina la fanno «Invia a OneDrive» e i file della scheda File.
     const C = await odCartelleCarica();
-    const folders = { [r.id]: await odCartellaPer(C, r) };
+    const folders = { [r.id]: await odCartellaPer(C, r, { senzaRinomina: true }) };
     if (C.cambiato) await odCartelleSalva(C).catch(e => console.warn('cartelle su OneDrive', e));
     const leggiDir = odElenchiCache();
     let nv = 0;

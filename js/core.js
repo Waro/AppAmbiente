@@ -879,6 +879,13 @@ async function checkTemplate(name, bytes) {
   if (/\.xlsx$/.test(name)) {
     await needLib('jszip'); const z = await JSZip.loadAsync(bytes).catch(() => null); const wb = z && z.file('xl/workbook.xml') && await z.file('xl/workbook.xml').async('string');
     if (!wb || !/name="[^"]*MASSIVI/i.test(wb)) throw new Error('non è il modello Excel atteso (serve il foglio MASSIVI, e ARIA per il monitoraggio dell\'aria)');
+    /* B-02 (v70): si prova subito la compilazione, senza campioni, come in sopralluogo; prima un modello senza la riga «#»
+       passava qui e l'errore usciva solo generando la scheda. Contano solo gli errori del modello, non quelli dei dati vuoti. */
+    const fogli = /name="[^"]*ARIA/i.test(wb) ? ['massivi', 'aria'] : ['massivi'];
+    for (const k of fogli) {
+      try { await schedeXlsx(bytes, k, { campioni: [], punti: [], lab: {}, analisi: {} }); }
+      catch (e) { if (/intestazione|manca il foglio/.test(e.message || '')) throw new Error('foglio ' + k.toUpperCase() + ': ' + e.message); }
+    }
     return;
   }
   await needLib('pdflib');
