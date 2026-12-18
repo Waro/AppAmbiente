@@ -34,6 +34,21 @@
       .replace(/[\u2013\u2014]/g, '-').replace(/\u00B3/g, '3')
       .replace(/[^\x09\x0A\x0D\x20-\x7E\u00A0-\u00FF\u20AC\u2026]/g, '');
   }
+  // testo su più righe entro maxW; una parola più lunga della riga si spezza (D-03, v70: una sola copia per tutti i PDF)
+  function wrapTesto(text, fnt, size, maxW) {
+    const out = [];
+    for (const par of safe(text).split('\n')) {
+      const words = par.split(/\s+/).filter(Boolean); let cur = '';
+      if (!words.length) { out.push(''); continue; }
+      for (const w of words) {
+        const t = cur ? cur + ' ' + w : w;
+        if (fnt.widthOfTextAtSize(t, size) <= maxW) cur = t;
+        else { if (cur) out.push(cur); cur = w; while (fnt.widthOfTextAtSize(cur, size) > maxW && cur.length > 1) { let k = cur.length; while (k > 1 && fnt.widthOfTextAtSize(cur.slice(0, k), size) > maxW) k--; out.push(cur.slice(0, k)); cur = cur.slice(k); } }
+      }
+      out.push(cur);
+    }
+    return out;
+  }
 
   async function dataUrlBytes(dataUrl) {
     const b64 = dataUrl.split(',')[1];
@@ -351,20 +366,7 @@
     const pages = [];
     const newPage = () => { page = doc.addPage([W, H]); pages.push(page); y = H - M; };
     const ensure = h => { if (y - h < M + 24) { newPage(); return true; } return false; };
-    const wrap = (text, fnt, size, maxW) => {
-      const out = [];
-      for (const par of safe(text).split('\n')) {
-        const words = par.split(/\s+/).filter(Boolean); let cur = '';
-        if (!words.length) { out.push(''); continue; }
-        for (const w of words) {
-          const t = cur ? cur + ' ' + w : w;
-          if (fnt.widthOfTextAtSize(t, size) <= maxW) cur = t;
-          else { if (cur) out.push(cur); cur = w; while (fnt.widthOfTextAtSize(cur, size) > maxW && cur.length > 1) { let k = cur.length; while (k > 1 && fnt.widthOfTextAtSize(cur.slice(0, k), size) > maxW) k--; out.push(cur.slice(0, k)); cur = cur.slice(k); } }
-        }
-        out.push(cur);
-      }
-      return out;
-    };
+    const wrap = wrapTesto;
     const para = (text, size = 10, fnt = font, color = ink, lead = 1.38) => {
       for (const l of wrap(text, fnt, size, CW)) { ensure(size * lead); page.drawText(l, { x: M, y: y - size, size, font: fnt, color }); y -= size * lead; }
     };
@@ -459,16 +461,7 @@
     const ink = rgb(0.06, 0.09, 0.16), mute = rgb(0.38, 0.42, 0.5), line = rgb(0.55, 0.58, 0.63), band = rgb(0.93, 0.94, 0.96), red = rgb(0.75, 0, 0);
     const pages = []; let page, y;
     const newPage = () => { page = doc.addPage([W, H]); pages.push(page); y = H - M; };
-    const wrap = (text, fnt, size, maxW) => {
-      const out = [];
-      for (const par of safe(text).split('\n')) {
-        const words = par.split(/\s+/).filter(Boolean); let cur = '';
-        if (!words.length) { out.push(''); continue; }
-        for (const w of words) { const t = cur ? cur + ' ' + w : w; if (fnt.widthOfTextAtSize(t, size) <= maxW) cur = t; else { if (cur) out.push(cur); cur = w; } }
-        out.push(cur);
-      }
-      return out;
-    };
+    const wrap = wrapTesto; // D-03 (v70): prima una copia senza il taglio delle parole troppo lunghe
     const fmtD = iso => { if (!iso) return ''; const [a, b, c] = iso.split('-'); return c + '/' + b + '/' + a; };
     const fmtN = v => v == null || v === '' ? '' : Number(v).toLocaleString('it-IT', { maximumFractionDigits: 2 });
     const title = kind === 'scheda' ? 'SCHEDA DI PRELIEVO: CAMPIONI FIBRE AERODISPERSE' : "MONITORAGGI DELL'ARIA: RIEPILOGO DEGLI ESITI";
