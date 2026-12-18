@@ -62,42 +62,6 @@ function MicBtn({ rec, toggle }) {
     onPointerDown=${e => e.preventDefault()} onClick=${toggle}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <rect x="9" y="2" width="6" height="13" rx="3" fill=${rec ? 'currentColor' : 'none'} /><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" /></svg></button>`;
 }
-// frasi ricorrenti: predefinite + personali (salvate sul dispositivo)
-function FrasiSheet({ gruppo, onPick, onClose }) {
-  useBackClose(onClose);
-  const [mie, setMie] = useState({});
-  const [nuova, setNuova] = useState('');
-  useEffect(() => { DB.get('hs_frasi').then(x => setMie(x || {})); }, []);
-  const salva = m => { setMie(m); DB.set('hs_frasi', m); };
-  const lista = mie[gruppo] || [];
-  return html`<div class="sheet-ov" onClick=${e => e.target === e.currentTarget && onClose()}><div class="sheet" role="dialog" aria-label="Frasi ricorrenti">
-    <div class="sheet-grab"></div>
-    <div class="sheet-nav"><button class="btn link" onClick=${onClose}>Chiudi</button><b>Frasi ricorrenti</b><span></span></div>
-    <div class="sheet-body">
-      <div class="sec-h mt-1"><h3>${gruppo}</h3></div>
-      <div class="list">${[...(HS_FRASI[gruppo] || []), ...lista].map((f, i) => html`<div class="prow" key=${i}>
-        <button class="t" style="background:none;border:0;text-align:left;padding:0;font-size:var(--fs-base)" onClick=${() => { onPick(f); onClose(); }}>${f}</button>
-        ${i >= (HS_FRASI[gruppo] || []).length && html`<button class="x" aria-label="Elimina frase" onClick=${() => salva({ ...mie, [gruppo]: lista.filter(x => x !== f) })}>×</button>`}</div>`)}</div>
-      <div class="sec-h"><h3>Aggiungi una tua frase</h3></div>
-      <div class="card tight"><textarea class="inp" rows="2" value=${nuova} onInput=${e => setNuova(e.target.value)} placeholder="Resta su questo dispositivo"></textarea>
-        <button class="btn block mt-2" disabled=${!nuova.trim()} onClick=${() => { salva({ ...mie, [gruppo]: [...lista, nuova.trim()] }); setNuova(''); }}>Aggiungi</button></div>
-    </div></div></div>`;
-}
-// proposta di riformulazione tecnica (regole fisse, offline): l'utente la rivede prima di applicarla
-function RiformulaSheet({ prop, testo, onApply, onClose }) {
-  useBackClose(onClose);
-  const [sit, setSit] = useState(prop.sit); const [mig, setMig] = useState(prop.mig);
-  return html`<div class="sheet-ov" onClick=${e => e.target === e.currentTarget && onClose()}><div class="sheet" role="dialog" aria-label="Riformulazione tecnica">
-    <div class="sheet-grab"></div>
-    <div class="sheet-nav"><button class="btn link" onClick=${onClose}>Annulla</button><b>Riformulazione</b><span></span></div>
-    <div class="sheet-body">
-      ${!prop.sicura && html`<div class="notice" style="margin-top:0">La nota è ambigua: controlla che descriva davvero una criticità prima di applicare.</div>`}
-      <div class="card tight mt-3"><div class="lt-eye" style="margin-bottom:var(--sp-1)">La tua nota</div><div style="font-size:var(--fs-base)">${testo}</div></div>
-      <label class="fld"><span>Situazione rilevata</span><textarea rows="5" value=${sit} onInput=${e => setSit(e.target.value)}></textarea></label>
-      ${prop.mig && html`<label class="fld mt-3"><span>Attività di miglioramento (in coda a quella presente)</span><textarea rows="5" value=${mig} onInput=${e => setMig(e.target.value)}></textarea></label>`}
-      <button class="btn pri block mt-4" onClick=${() => { onApply(sit.trim(), (mig || '').trim()); onClose(); }}>Applica</button>
-    </div></div></div>`;
-}
 // foto collegate a una sezione del report Esteso: fotocamera dentro il campo, sotto il microfono (ref = chiave della sezione, es. sch.elettrici.Illuminazione)
 const hsFotoDi = (r, ref) => (r.foto || []).filter(p => p.ref === ref);
 function FotoIn({ r, up, rif, nome }) {
@@ -128,10 +92,8 @@ function FotoCollegate({ r, rif, up, togli }) {
 // voci a cui collegare una foto nel report Esteso: una per sezione, una per sottosezione
 const HS_EST_REF = HS_SCHEDE.flatMap((s, i) => s.subs ? s.subs.map(sb => ({ id: 'sch.' + s.k + '.' + sb, ref: String(i + 1), txt: (s.s || s.l) + ' · ' + sb }))
   : [{ id: 'sch.' + s.k, ref: String(i + 1), txt: s.s || s.l }]);
-// campo di testo con dettatura, frasi ricorrenti e (per la situazione rilevata) riformulazione
-function HsText({ label, value, set, base, gruppo, rows = 4, onRiformula, placeholder, foto, media }) {
-  const [frasi, setFrasi] = useState(false);
-  const [rif, setRif] = useState(null);
+// campo di testo con dettatura
+function HsText({ label, value, set, base, rows = 4, placeholder, foto, media }) {
   const [rec, toggleRec] = useDictation(() => value, set);
   const changed = base != null && base !== '' && (value || '') !== base;
   return html`<div class="fld hs-text"><span>${label}</span>
@@ -140,8 +102,6 @@ function HsText({ label, value, set, base, gruppo, rows = 4, onRiformula, placeh
     <div class="hs-tools">
       ${base ? html`<span class="hs-base">${changed ? 'Modificato: le righe nuove escono in rosso' : 'Dal report precedente (nero nel Word)'}</span>` : null}
     </div>
-    ${frasi && html`<${FrasiSheet} gruppo=${gruppo} onClose=${() => setFrasi(false)} onPick=${f => set((value || '').replace(/\s+$/, '') + (value && value.trim() ? '\n' : '') + f)} />`}
-    ${rif && html`<${RiformulaSheet} prop=${rif} testo=${value} onClose=${() => setRif(null)} onApply=${(s, m) => onRiformula(s, m)} />`}
   </div>`;
 }
 
@@ -413,13 +373,12 @@ function HsSchedeForm({ rec: initial, records, settings, onSave, onDelete, onSet
   else if (S && S.k === 'inq') body = html`<${HsInqEst} r=${r} up=${up} />`;
   else if (S && S.sch) {
     const s = S.sch, d = r.schede[s.k] || hsEmptyScheda(s);
-    const riform = target => (sit, mig) => setSch(s.k, { ...(target ? { subs: { ...d.subs, [target]: sit } } : { sit }), mig: mig ? ((d.mig || '').replace(/\s+$/, '') + (d.mig && d.mig.trim() ? '\n' : '') + mig) : d.mig });
     body = html`<div class="card">
-      ${s.subs ? s.subs.map(sb => html`<${HsText} key=${sb} label=${sb} rows=${5} gruppo="Situazione rilevata" value=${(d.subs || {})[sb]} base=${B['sch.' + s.k + '.' + sb]}
-          set=${v => setSch(s.k, { subs: { ...d.subs, [sb]: v } })} onRiformula=${riform(sb)} placeholder=${'Cosa hai osservato: ' + sb.toLowerCase()} foto=${{ r, up, rif: 'sch.' + s.k + '.' + sb, nome: sb }} />`)
-        : html`<${HsText} label="Situazione rilevata" rows=${7} gruppo="Situazione rilevata" value=${d.sit} base=${B['sch.' + s.k + '.sit']} set=${v => setSch(s.k, { sit: v })} onRiformula=${riform(null)} placeholder="Cosa hai osservato in sito…" foto=${{ r, up, rif: 'sch.' + s.k, nome: s.s || s.l }} />`}
+      ${s.subs ? s.subs.map(sb => html`<${HsText} key=${sb} label=${sb} rows=${5} value=${(d.subs || {})[sb]} base=${B['sch.' + s.k + '.' + sb]}
+          set=${v => setSch(s.k, { subs: { ...d.subs, [sb]: v } })} placeholder=${'Cosa hai osservato: ' + sb.toLowerCase()} foto=${{ r, up, rif: 'sch.' + s.k + '.' + sb, nome: sb }} />`)
+        : html`<${HsText} label="Situazione rilevata" rows=${7} value=${d.sit} base=${B['sch.' + s.k + '.sit']} set=${v => setSch(s.k, { sit: v })} placeholder="Cosa hai osservato in sito…" foto=${{ r, up, rif: 'sch.' + s.k, nome: s.s || s.l }} />`}
       <div class="divider"></div>
-      <${HsText} label="Attività di miglioramento" rows=${5} gruppo="Attività di miglioramento" value=${d.mig} base=${B['sch.' + s.k + '.mig']} set=${v => setSch(s.k, { mig: v })} placeholder="Vuoto = «Nessuna azione necessaria»" /></div>
+      <${HsText} label="Attività di miglioramento" rows=${5} value=${d.mig} base=${B['sch.' + s.k + '.mig']} set=${v => setSch(s.k, { mig: v })} placeholder="Vuoto = «Nessuna azione necessaria»" /></div>
     <div class="sec-h"><h3>Rischio</h3></div>
     <div class="card">
       <div class="fld"><span>Priorità di intervento</span></div>

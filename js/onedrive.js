@@ -303,14 +303,19 @@ async function odNomeRev(leggi, segs, type, size) {
    (copiaDi) usa la cartella dell'originale. Se cambiano codice, cliente o sito la cartella si rinomina. */
 const OD_CARTELLE = '_nembo/cartelle.json';
 const cartellaOk = v => typeof v === 'string' && v.length > 0 && v.length <= 160 && !/[\\/]|\.\./.test(v);
-async function odCartelleCarica() {
+// P-01 (v70): la copia di OneDrive vale 60 s, così il caricamento subito non la rilegge a ogni salvataggio;
+// «Invia a OneDrive» la rilegge sempre (fresca)
+let _odCartCache = null;
+async function odCartelleCarica(opt = {}) {
   const loc = (await DB.get('od_folders')) || {};
   let rem = null;
-  if (OD.account && navigator.onLine) {
+  if (!opt.fresca && _odCartCache && Date.now() - _odCartCache.t < 60000) rem = { ..._odCartCache.rem };
+  else if (OD.account && navigator.onLine) {
     try {
       const b = await OD.getRaw(OD_CARTELLE);
       if (b) { const j = JSON.parse(await b.text()); if (isObj(j) && j.app === 'nembo' && isObj(j.cartelle)) rem = j.cartelle; }
       else rem = {};
+      if (rem) _odCartCache = { t: Date.now(), rem: { ...rem } };
     } catch (e) { console.warn('cartelle su OneDrive', e); }
   }
   const map = {}; let cambiato = false;
@@ -325,6 +330,7 @@ async function odCartelleSalva(C) {
   await DB.set('od_folders', C.map);
   if (!C.remota || !OD.account || !navigator.onLine) return;
   await OD.putRaw(OD_CARTELLE, new Blob([JSON.stringify({ app: 'nembo', kind: 'cartelle', version: 1, cartelle: C.map, savedAt: Date.now() })], { type: 'application/json' }), 'application/json');
+  _odCartCache = { t: Date.now(), rem: { ...C.map } };
   C.cambiato = false;
 }
 // cartella da usare per l'attività: la stessa di prima, rinominata se il nome dell'attività è cambiato
@@ -496,7 +502,7 @@ async function odSyncVai(records, settings) {
   records = aggiornate;
   const sent = (await DB.get('od_sent')) || {};
   // cartella di ogni attività: la stessa su tutti i dispositivi, rinominata se cliente o sito sono cambiati (v69)
-  const C = await odCartelleCarica();
+  const C = await odCartelleCarica({ fresca: true });
   const folders = {};
   const plan = [];
   for (const r of records) {

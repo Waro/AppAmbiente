@@ -177,16 +177,15 @@ function TagMultiSheet({ note, fissi, altri, onSet, onClose }) {
 
 /* ---------------- nota ---------------- */
 function HsNotaCard({ n, i, r, up, updN, delN, move, primo, ultimo, selProps }) {
-  const riform = (sit, mig) => updN(n.id, { testo: sit, mig: mig ? ((n.mig || '').replace(/\s+$/, '') + (n.mig && n.mig.trim() ? '\n' : '') + mig) : n.mig });
   return html`<div class="card vs-nota" id=${'n-' + n.id} ...${selProps}>
     <div class="vs-h"><span class="vs-n">Osservazione ${i + 1}</span><span class="tb-grow"></span>
       <button class="x" title="Prima" aria-label="Sposta prima" disabled=${primo} onClick=${() => move(n, -1)}>‹</button>
       <button class="x" title="Dopo" aria-label="Sposta dopo" disabled=${ultimo} onClick=${() => move(n, 1)}>›</button>
       <button class="x" title="Elimina l'osservazione" aria-label="Elimina l'osservazione" onClick=${() => delN(n)}><${Icon} n="trash" s=${15} /></button></div>
     <${Inp} label="Titolo" value=${n.titolo} set=${v => updN(n.id, { titolo: v })} placeholder="es. Uscita di emergenza lato nord" />
-    <${HsText} label="Situazione rilevata" rows=${4} gruppo="Situazione rilevata" value=${n.testo} set=${v => updN(n.id, { testo: v })}
-      onRiformula=${riform} foto=${{ r, up, rif: 'n.' + n.id, nome: n.titolo || 'Osservazione ' + (i + 1), togli: true }} />
-    <${HsText} label="Attività di miglioramento" rows=${2} gruppo="Attività di miglioramento" value=${n.mig} set=${v => updN(n.id, { mig: v })} />
+    <${HsText} label="Situazione rilevata" rows=${4} value=${n.testo} set=${v => updN(n.id, { testo: v })}
+      foto=${{ r, up, rif: 'n.' + n.id, nome: n.titolo || 'Osservazione ' + (i + 1), togli: true }} />
+    <${HsText} label="Attività di miglioramento" rows=${2} value=${n.mig} set=${v => updN(n.id, { mig: v })} />
     <${TagPicker} tags=${n.tag || []} set=${t => updN(n.id, { tag: t })} fissi=${hsTagFissi(r, [n])} />
   </div>`;
 }

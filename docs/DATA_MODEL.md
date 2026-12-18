@@ -395,7 +395,7 @@ Stati calcolati, non salvati: `avanzDi` (v63), `radonStato`, `attAperta`, `photo
 |---|---|
 | `settings` | impostazioni (§ 4.11) |
 | `tpl_radon`, `tpl_scheda`, `tpl_scheda_xlsx`, `tpl_hs_esteso`, `tpl_hs_sintetico`, `tpl_vs` | modelli aziendali (ArrayBuffer) |
-| `lastBackup`, `notifiche` (ultime 200), `novita_vista`, `benvenuto_visto`, `hs_frasi` | stato dell'app |
+| `lastBackup`, `notifiche` (ultime 200), `novita_vista`, `benvenuto_visto` | stato dell'app; `hs_frasi` (frasi personali dell'HSE) non è più usata dalla v70 e resta sul dispositivo |
 | `od_synced`, `od_sent`, `od_folders`, `od_files`, `od_log` | caricamento su OneDrive; `od_folders` dalla v69 è la copia locale di `_nembo/cartelle.json` |
 | `sync_state`, `sync_blobs`, `sync_del`, `sync_last` | sincronizzazione |
 | `sync_attesa` | `{ id attività: istante }`: attività arrivate con dei file non ancora su OneDrive, da riprovare al giro dopo (v68) |
