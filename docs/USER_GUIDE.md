@@ -45,7 +45,9 @@ Su un secondo dispositivo collega prima OneDrive: se c'è già la tua configuraz
 
 ## Sincronizzazione
 
-L'icona in alto in Oggi è verde (aggiornata), arancione (da aggiornare o offline), rossa (non riuscita), grigia (OneDrive non collegato). Toccala per sincronizzare. Vince la modifica più recente; un conflitto crea una copia «· copia».
+L'icona in alto in Oggi è verde (aggiornata), arancione (da aggiornare o offline), rossa (non riuscita), grigia (OneDrive non collegato). Toccala per sincronizzare. Vince la modifica più recente; un conflitto crea una copia «· copia». Se elimini un'attività che un altro dispositivo stava modificando, resta e un avviso te lo dice.
+
+Se cambi account OneDrive la sincronizzazione si ferma: conferma in Impostazioni → OneDrive con «Usa questo account». Prima di cambiare account riporta sul dispositivo le attività tolte (Impostazioni → Dati su questo dispositivo).
 
 Parte da sola all'apertura, al ritorno della rete, poco dopo ogni modifica, quando blocchi il telefono e ogni 3 minuti con Nembo aperto (v69). Anche l'attività aperta arriva sugli altri dispositivi. Se un'attività non si sincronizza, le altre vanno avanti e un avviso ne riporta il codice (v70).
 

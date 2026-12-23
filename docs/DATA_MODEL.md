@@ -172,7 +172,7 @@ Tipi: `string`, `number` (ms dall'epoca per gli istanti), `bool`, `data` = strin
 | `id` | string | PK, unico | `uid(prefisso)` | no | Identificativo (`dda_…`, `map_…`, `ra_…`, `rad_…`, `ar_…`, `hs_…`, `vs_…`, `fir_…`) |
 | `type` | string | enum § 6 | — | no | Tipo di attività |
 | `codice` | string | unico per tipo e anno | `TIPO-AAAA-NNN` | no | Codice leggibile (radon: libero) |
-| `createdAt` / `updatedAt` | number | NOT NULL | ora | no | Creazione e ultima modifica (vince la più recente nella sincronizzazione) |
+| `createdAt` / `updatedAt` | number | NOT NULL | ora | no | Creazione e ultima modifica (vince la più recente nella sincronizzazione); `updatedAt` cresce a ogni modifica anche con l'orologio indietro (v71) |
 | `schema` | number | — | `REC_SCHEMA` | no | Versione del formato |
 | `commessa` | string | — | `''` | no | Numero di commessa |
 | `cliente` | string | testo libero, collegato a `cli.nome` | `''` | sì, se persona fisica | Committente |
@@ -398,6 +398,8 @@ Stati calcolati, non salvati: `avanzDi` (v63), `radonStato`, `attAperta`, `photo
 | `lastBackup`, `notifiche` (ultime 200), `novita_vista`, `benvenuto_visto` | stato dell'app; `hs_frasi` (frasi personali dell'HSE) non è più usata dalla v70 e resta sul dispositivo |
 | `od_synced`, `od_sent`, `od_folders`, `od_files`, `od_log` | caricamento su OneDrive; `od_folders` dalla v69 è la copia locale di `_nembo/cartelle.json` |
 | `sync_state`, `sync_blobs`, `sync_del`, `sync_last` | sincronizzazione; `sync_state[id] = { v: updatedAt, m: lastModified, e: eTag, deleted? }` (`e` dalla v70: una versione è già vista se l'eTag è uguale; le voci senza `e` si confrontano con `m`) |
+| `sync_conto` | `{ id }`: account OneDrive e ID applicazione a cui si riferiscono i registri; `id` vuoto = da confermare (v71) |
+| `sync_verifica` | istante dell'ultimo controllo dei file presenti su OneDrive (v71) |
 | `sync_attesa` | `{ id attività: istante }`: attività arrivate con dei file non ancora su OneDrive, da riprovare al giro dopo (v68) |
 | `tpl_sig` | `{ chiave del modello: impronta }`: entra nell'impronta dei file generati (v68) |
 | `chiave_dispositivo`, `chiave_pubblicata`, `chiave_utente`, `chiavi_note` | firma dei backup (chiave privata non esportabile) |

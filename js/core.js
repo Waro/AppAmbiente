@@ -8,7 +8,7 @@ if (window.top !== window.self) {
   try { window.top.location.replace(window.self.location.href); } catch (e) { /* riquadro isolato: la pagina resta vuota */ }
   throw new Error('Nembo aperto dentro un riquadro');
 }
-const APP_VERSION = 'nembo-v70';
+const APP_VERSION = 'nembo-v71';
 
 /* ---------------- aspetto: stile ("essenziale" o "originale") × modo ("auto", "chiaro" o "scuro") ----------------
    Scelta personale, salvata solo su questo dispositivo. Applicata subito, prima del disegno.
@@ -119,11 +119,45 @@ const DB = (() => {
     let out; const q = fn(s); if (q) q.onsuccess = () => { out = q.result; };
     t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
   }));
+  const su = (stores, fn) => open().then(d => new Promise((res, rej) => {
+    const t = d.transaction(stores, 'readwrite'); let out;
+    t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    fn(t, v => { out = v; });
+  }));
   return {
     all: () => tx('records', 'readonly', s => s.getAll()).then(L => (L || []).map(migraRecord)),
     rec: id => tx('records', 'readonly', s => s.get(id)).then(r => r ? migraRecord(r) : null), // una sola attività (v70)
     put: r => tx('records', 'readwrite', s => s.put(migraRecord(r))),
     del: id => tx('records', 'readwrite', s => s.delete(id)),
+    /* Scritture che leggono e scrivono in un'unica transazione (v71): tra la lettura e la scrittura non si infila nessuno,
+       nemmeno un'altra scheda aperta. */
+    // salva una modifica fatta qui; updatedAt cresce sempre, anche se l'orologio è indietro. Restituisce l'attività salvata
+    salva: r => su(['records'], (t, esci) => {
+      const s = t.objectStore('records'), q = s.get(r.id);
+      q.onsuccess = () => {
+        const p = q.result ? q.result.updatedAt || 0 : 0, n = r.updatedAt || 0;
+        const x = migraRecord(q.result && n < p ? { ...r, updatedAt: p + 1 } : r);
+        s.put(x); esci(x);
+      };
+    }),
+    // dalla sincronizzazione: sostituisce (r) o toglie (r = null) l'attività solo se è ancora quella letta prima
+    // (atteso = updatedAt, null = non c'era). false = nel frattempo è cambiata qui, non si tocca
+    scambia: (id, r, atteso) => su(['records'], (t, esci) => {
+      const s = t.objectStore('records'), q = s.get(id);
+      q.onsuccess = () => {
+        if ((q.result ? q.result.updatedAt || 0 : null) !== atteso) { esci(false); return; }
+        if (r) s.put(migraRecord(r)); else s.delete(id);
+        esci(true);
+      };
+    }),
+    // eliminazione fatta qui: l'attività sparisce e la lapide da inviare si segna insieme, o nessuna delle due
+    elimina: id => su(['records', 'kv'], t => {
+      t.objectStore('records').delete(id);
+      const k = t.objectStore('kv'), q = k.get('sync_del');
+      q.onsuccess = () => k.put({ ...(q.result || {}), [id]: Date.now() }, 'sync_del');
+    }),
+    // modifica un valore di kv: fn riceve quello attuale e restituisce il nuovo
+    modifica: (k, fn) => su(['kv'], (t, esci) => { const s = t.objectStore('kv'), q = s.get(k); q.onsuccess = () => { const v = fn(q.result); s.put(v, k); esci(v); }; }),
     putBlob: b => tx('blobs', 'readwrite', s => s.put(b)),
     getBlob: id => tx('blobs', 'readonly', s => s.get(id)),
     delBlob: id => tx('blobs', 'readwrite', s => s.delete(id)),
@@ -803,7 +837,7 @@ function useAutosave(initial, onSave) {
   const update = useCallback(fn => {
     setRec(prev => {
       const next = typeof fn === 'function' ? fn(prev) : { ...prev, ...fn };
-      next.updatedAt = Date.now();
+      next.updatedAt = Math.max(Date.now(), ((prev && prev.updatedAt) || 0) + 1); // cresce sempre, anche con l'orologio indietro (v71)
       latest.current = next; dirty.current = true; setSaved(false);
       clearTimeout(t.current); t.current = setTimeout(flush, 500);
       return next;

@@ -360,7 +360,8 @@ la rete, poco dopo ogni modifica e, dalla v69, ogni 3 minuti con Nembo aperto e 
   In `_nembo/chiavi/` c'è la chiave pubblica di ogni tuo dispositivo, per riconoscerne i backup firmati.
 - Quello che arriva da OneDrive passa gli stessi controlli del ripristino: attività o file non validi non vengono salvati e lo dicono le Notifiche.
 - Vince la modifica più recente; se un'attività è cambiata su due dispositivi, l'altra versione diventa una copia ("· copia") con le sue foto, e lo dice nelle Notifiche.
-- Un'attività eliminata sparisce anche dagli altri dispositivi; i suoi file restano su OneDrive.
+- Un'attività eliminata sparisce anche dagli altri dispositivi; i suoi file restano su OneDrive. Se un altro dispositivo l'aveva modificata, resta (v71).
+- Con un account OneDrive diverso si ferma e chiede conferma (v71).
 - L'attività aperta sullo schermo va su OneDrive come le altre (v69), ma non viene sovrascritta: se è cambiata anche altrove si aggiorna quando la chiudi.
 - Un'attività che non si riesce a sincronizzare non ferma le altre (v70): un avviso riporta i codici e Nembo riprova al giro dopo. Se OneDrive è occupato o la rete cade per un attimo, la richiesta si ripete fino a 3 volte.
 - Durante il giro si legge «Sincronizzato 60 %» (controllo) o «Invio 12 di 30» (invio), nel menu laterale e in Impostazioni → OneDrive (v69).

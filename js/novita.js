@@ -3,6 +3,14 @@
    Testi generici, senza dati reali: il file è pubblico. */
 
 const NOVITA = [
+  { v: 71, data: '2026-12-23', tipo: 'minore', titolo: 'Sincronizzazione senza perdite',
+    voci: [
+      'Se telefono e PC sincronizzano la stessa attività nello stesso momento, nessuna delle due modifiche si perde: resta la più recente e l’altra diventa una copia.',
+      'Se elimini un’attività su un dispositivo mentre su un altro la stavi modificando, l’attività resta, con le sue foto, e un avviso te lo dice.',
+      'Le modifiche arrivano anche se l’orologio di un dispositivo è avanti o indietro.',
+      'Se cambi account OneDrive, Nembo si ferma e ti chiede conferma prima di caricare. Lo trovi in Impostazioni → OneDrive.',
+      'Se su OneDrive manca un’attività o una foto che era già stata caricata, Nembo la ricarica da solo.',
+      'Con due schede di Nembo aperte sul PC la sincronizza una sola alla volta.' ] },
   { v: 70, data: '2026-12-18', tipo: 'minore', titolo: 'Sincronizzazione più solida',
     voci: [
       'Se OneDrive è sotto carico o la rete del telefono cade per un attimo, Nembo riprova da solo invece di fermare la sincronizzazione.',

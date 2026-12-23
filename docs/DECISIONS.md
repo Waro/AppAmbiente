@@ -34,6 +34,7 @@ Una voce per decisione. Le date mancanti sono segnate: la decisione è precedent
 - **Decisione:** un file per record in `_nembo/records/`, `updatedAt` più alto vince, l'altra versione diventa «· copia»; eliminazioni come lapidi.
 - **Alternative scartate:** fusione campo per campo (complessa, rischio di dati incoerenti).
 - **Conseguenze:** nessuna perdita silenziosa; l'utente risolve i doppioni.
+- **Aggiornamento (v71):** scrittura condizionata all'eTag; tra una modifica non inviata e un'eliminazione vince la modifica; un account diverso va confermato, perché le attività potrebbero essere di un'altra persona.
 
 ## D-06 — Nembo non cancella nulla su OneDrive
 - **Data:** confermata il 2026-11-10 (v51).

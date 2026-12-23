@@ -85,6 +85,7 @@ async function cfgDaOneDrive(path = CFG_PATH) {
 async function cfgSuOneDrive() {
   const s = _settings;
   if (!OD.account || !navigator.onLine || s.cfgOd === false) return false;
+  if (await Sync.contoCambiato()) return false; // non si scrive su un account non ancora confermato (v71)
   const st = await cfgOdStato();
   if (!st.ok) {
     if (await cfgDaOneDrive()) return false; // c'è già una configurazione: prima va ripristinata

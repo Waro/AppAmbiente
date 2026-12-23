@@ -4,7 +4,9 @@
    - _nembo/blobs/<id>         : foto e allegati, uno per id (caricati una volta sola)
    Regole: vince la modifica più recente; se un’attività è cambiata su due dispositivi, l'altra versione
    diventa una copia. Un’attività eliminata sparisce ovunque, i suoi file restano su OneDrive.
-   L’attività aperta sullo schermo non viene sovrascritta: si aggiorna al giro successivo. */
+   L’attività aperta sullo schermo non viene sovrascritta: si aggiorna al giro successivo.
+   Dalla v71 su OneDrive si scrive solo sopra la versione che il dispositivo ha già visto (eTag), e un’attività eliminata
+   da una parte e modificata dall’altra resta. */
 
 const Sync = (() => {
   const REC = '_nembo/records/', BLOB = '_nembo/blobs/';
@@ -16,10 +18,35 @@ const Sync = (() => {
   const enabled = () => !!(OD.account && (_settings.odSync !== false));
   const kv = async (k, d) => (await DB.get(k)) || d;
 
-  // attività eliminata qui: la segno, la lapide parte al prossimo giro
-  async function markDeleted(id) {
-    const del = await kv('sync_del', {}); del[id] = Date.now(); await DB.set('sync_del', del);
-    schedule(3000);
+  // attività eliminata qui: sparisce e la lapide si segna nella stessa scrittura (v71); parte al prossimo giro
+  async function elimina(id) { await DB.elimina(id); schedule(3000); }
+
+  // da inviare: mai inviata, tornata dopo un'eliminazione, o con una versione diversa dall'ultima sincronizzata.
+  // «Diversa» e non «più recente» (v71): con l'orologio di un dispositivo avanti la modifica dell'altro non partiva mai
+  const daInviare = (r, st) => !st[r.id] || !!st[r.id].deleted || (r.updatedAt || 0) !== (st[r.id].v || 0);
+
+  /* Account OneDrive (v71). I registri (cosa è già su OneDrive) valgono per un account solo: kv sync_conto = { id }.
+     Prima, cambiando account o tenant, Nembo credeva di avere già caricato tutto e scriveva «Tutto aggiornato».
+     Ora si ferma e chiede: le attività potrebbero essere di un'altra persona. */
+  const contoId = () => OD.account ? (OD.account.homeAccountId || OD.account.username || 'account') + '|' + (_settings.msClientId || '') : '';
+  async function contoCambiato() {
+    if (!OD.account) return false;
+    const c = await DB.get('sync_conto'); return !!c && c.id !== contoId();
+  }
+  // confermato dall'utente: registri azzerati, tutto si confronta di nuovo con l'account di adesso
+  async function accettaConto() {
+    for (const k of ['sync_state', 'sync_blobs', 'sync_attesa', 'od_sent', 'od_synced', 'od_files', 'od_folders']) await DB.set(k, {});
+    await DB.set('sync_verifica', 0); await DB.set('chiave_pubblicata', null); await DB.set('chiavi_note', []);
+    const c = (await DB.get('cfg_od')) || {}; await DB.set('cfg_od', c.firmaRemota ? { firmaRemota: c.firmaRemota } : {});
+    _odCartCache = null;
+    await DB.set('sync_conto', { id: contoId() });
+    set({ phase: 'idle', error: null }); odSyncSubs.forEach(f => f());
+    return run({ manual: true });
+  }
+  async function fermaConto(manual) {
+    set({ phase: 'conto', text: '', error: null, fase: '', done: 0, total: 0 });
+    if (manual) toast('Account OneDrive diverso da prima: confermalo in Impostazioni → OneDrive');
+    if (!state.avvisoConto) { state.avvisoConto = true; notify('warn', 'Account OneDrive diverso da prima', { detail: 'La sincronizzazione è ferma: le attività di questo dispositivo non sono ancora su questo account. Conferma in Impostazioni → OneDrive.' }); }
   }
 
   // copia di un’attività con file propri (così eliminare l'una non tocca le foto dell'altra)
@@ -51,11 +78,12 @@ const Sync = (() => {
     }
     return { metas, ok };
   }
-  async function pushRecord(rec, st, sent, prog) {
+  // solo: eTag della versione che questo dispositivo ha visto, null se su OneDrive non c'è (v71)
+  async function pushRecord(rec, st, sent, prog, solo) {
     const { metas, ok } = await pushBlobs(rec, sent, prog);
     if (!ok) return false; // l’attività va su solo quando tutti i suoi file sono su
     const { _new, ...record } = rec;
-    const item = await OD.putRaw(REC + rec.id + '.json', new Blob([JSON.stringify({ app: 'nembo', kind: 'sync', version: 1, record, blobs: metas, savedAt: Date.now() })], { type: 'application/json' }), 'application/json');
+    const item = await OD.putSolo(REC + rec.id + '.json', new Blob([JSON.stringify({ app: 'nembo', kind: 'sync', version: 1, record, blobs: metas, savedAt: Date.now() })], { type: 'application/json' }), 'application/json', solo);
     st[rec.id] = { v: rec.updatedAt || 0, m: item && item.lastModifiedDateTime, e: item && item.eTag };
     return true;
   }
@@ -87,111 +115,169 @@ const Sync = (() => {
     return missing;
   }
 
+  /* Una sola scheda alla volta (v71): due schede di Nembo aperte si sovrascrivevano i registri. */
+  const conBlocco = fn => navigator.locks ? navigator.locks.request('nembo_sync', { ifAvailable: true }, l => l ? fn() : null) : fn();
+  async function togliCopia(c) { for (const b of blobIds(c)) await removeBlob(b); await DB.del(c.id); }
+
   async function run(opts = {}) {
     if (!OD.account) { if (opts.manual) toast('Collega prima OneDrive in Impostazioni'); return; }
     if (!navigator.onLine) { set({ phase: 'offline', text: 'Offline: riprovo quando torna la rete' }); return; }
     if (running) { again = true; return running; }
-    running = (async () => {
-      const esito = { su: 0, giu: 0, copie: [], tolte: 0, tolteSu: 0, mancanti: 0, rinviate: 0 };
+    let preso = false;
+    running = Promise.resolve(conBlocco(async () => {
+      preso = true;
+      const esito = { su: 0, giu: 0, copie: [], tolte: 0, tolteSu: 0, mancanti: 0, tenute: [] };
       scartati = 0;
       try {
         set({ phase: 'run', text: 'Controllo OneDrive…', error: null, done: 0, total: 0 });
         await OD.token({ silent: true });
+        if (await contoCambiato()) { await fermaConto(opts.manual); return; }
         chiavePubblica().catch(e => console.warn('chiave', e)); // chiave pubblica di questo dispositivo, per riconoscerne i backup
         const st = await kv('sync_state', {}), sent = await kv('sync_blobs', {}), del = await kv('sync_del', {});
         // attività arrivate con qualche foto non ancora caricata dall'altro dispositivo: si riprovano a ogni giro (v68)
         const attesa = await kv('sync_attesa', {});
         const prendi = async remote => { const m = await pullBlobs(remote, sent); const rid = remote.record.id; if (m) attesa[rid] = Date.now(); else delete attesa[rid]; esito.mancanti += m; };
-        // 1. eliminazioni fatte qui
-        for (const [id, t] of Object.entries(del)) {
-          await OD.putRaw(REC + id + '.json', new Blob([JSON.stringify({ app: 'nembo', kind: 'sync', version: 1, deleted: true, id, deletedAt: t })], { type: 'application/json' }), 'application/json');
-          st[id] = { v: t, deleted: true }; delete del[id]; esito.tolteSu++;
-        }
-        await DB.set('sync_del', del); await DB.set('sync_state', st);
-        // 2. cosa c'è su OneDrive
+        // 1. cosa c'è su OneDrive
         const remoteList = (await OD.list(REC)).filter(f => /\.json$/.test(f.name));
-        const arch = await kv('archiviate', {});
-        const locals = await DB.all(); const byId = Object.fromEntries(locals.map(r => [r.id, r]));
-        let changed = false;
+        const remoti = new Map(remoteList.map(f => [f.name.replace(/\.json$/, ''), f]));
+        const vivi = Object.keys(st).filter(id => !st[id].deleted), persi = vivi.filter(id => !remoti.has(id));
+        if (!(await DB.get('sync_conto'))) {
+          // prima volta con la v71: se di quanto risulta caricato qui non c'è nulla, l'account è già cambiato
+          const diverso = vivi.length > 0 && persi.length === vivi.length;
+          await DB.set('sync_conto', { id: diverso ? '' : contoId() });
+          if (diverso) { await fermaConto(opts.manual); return; }
+        }
+        // Verifica (v71): quello che risulta caricato ma su OneDrive non c'è più si rimanda. Le attività a ogni giro;
+        // i file una volta al giorno, con «Sincronizza ora» o se manca un'attività, perché l'elenco è lungo.
+        for (const id of persi) delete st[id];
+        const verifica = !!opts.manual || persi.length > 0 || Date.now() - (await kv('sync_verifica', 0)) > 864e5;
+        if (verifica) {
+          const su = new Set((await OD.list(BLOB)).filter(f => f.size !== 0).map(f => f.name));
+          for (const id of Object.keys(sent)) if (!su.has(id)) delete sent[id];
+          for (const id of su) sent[id] = 1;
+          await DB.set('sync_blobs', sent);
+        }
         const rinviati = new Set(), falliti = []; let visti = 0;
+        const eliminata = async id => id in (await kv('sync_del', {})); // eliminata qui mentre il giro era in corso
+        // 2. eliminazioni fatte qui. Se intanto un altro dispositivo l'ha modificata, l'attività non si elimina: torna (v71)
+        for (const [id, t] of Object.entries(del)) {
+          const chiudi = () => DB.modifica('sync_del', d => { const n = { ...(d || {}) }; if (n[id] === t) delete n[id]; return n; });
+          try {
+            if (await DB.rec(id)) { await chiudi(); continue; } // rimessa con «Annulla» o ripristinata da un backup
+            const f = remoti.get(id), s0 = st[id];
+            if (f && !giaVisto(s0, f)) {
+              const b = await OD.getRaw(REC + f.name); let j = null; try { j = JSON.parse(await b.text()); } catch (e) { /* illeggibile: si elimina */ }
+              if (j && j.deleted) { st[id] = { v: j.deletedAt, deleted: true, ...vers(f) }; await chiudi(); continue; }
+              if (s0 && j && isObj(j.record) && (j.record.updatedAt || 0) !== s0.v) { delete st[id]; await chiudi(); esito.tenute.push(j.record.codice || id); continue; }
+            }
+            const item = await OD.putSolo(REC + id + '.json', new Blob([JSON.stringify({ app: 'nembo', kind: 'sync', version: 1, deleted: true, id, deletedAt: t })], { type: 'application/json' }), 'application/json', f ? f.eTag : null);
+            st[id] = { v: t, deleted: true, ...vers(item) }; delete attesa[id];
+            if (f) Object.assign(f, { eTag: item.eTag, lastModifiedDateTime: item.lastModifiedDateTime });
+            await DB.set('sync_state', st); await chiudi(); esito.tolteSu++;
+          } catch (e) {
+            if (fatale(e)) throw e;
+            rinviati.add(id); if (e.code === 'CAMBIATO') again = true; else falliti.push(id); console.warn('sync: eliminazione', id, e);
+          }
+        }
+        await DB.set('sync_state', st);
+        // 3. cosa arriva
+        const locals = await DB.all(); const byId = Object.fromEntries(locals.map(r => [r.id, r]));
+        let changed = false, avvisate = Date.now();
+        // le schermate si aggiornano anche durante un giro lungo: così non si modifica una versione già sostituita (v71)
+        const arrivata = () => { changed = true; if (Date.now() - avvisate > 1500) { avvisate = Date.now(); recSubs.forEach(fn => fn()); } };
         for (const f of remoteList) {
           set({ phase: 'run', fase: 'giu', done: ++visti, total: remoteList.length });
           const id = f.name.replace(/\.json$/, '');
+          if (rinviati.has(id)) continue;
           const s0 = st[id];
-          if (giaVisto(s0, f) && !attesa[id]) continue; // già visto (se mancano file si riprova)
-          if (arch[id] && !byId[id]) { st[id] = { ...(s0 || {}), ...vers(f) }; continue; } // tolta da questo dispositivo: resta su OneDrive
-          if (id === busyId) { esito.rinviate++; rinviati.add(id); continue; }
+          const arch = byId[id] ? {} : await kv('archiviate', {});
+          // già visto; se mancano file, o se l'attività qui non c'è più senza essere stata tolta o eliminata, si riprende (v71)
+          if (giaVisto(s0, f) && !attesa[id] && (byId[id] || s0.deleted || arch[id])) continue;
+          if (arch[id]) { st[id] = { ...(s0 || {}), ...vers(f) }; continue; } // tolta da questo dispositivo: resta su OneDrive
+          if (id === busyId) { rinviati.add(id); continue; }
           // S-02 (v70): un'attività che non si riesce a ricevere non ferma più le altre; si riprova al giro dopo
           try {
             set({ text: 'Scarico ' + id });
-            const b = await OD.getRaw(REC + f.name); if (!b) continue;
+            const b = await OD.getRaw(REC + f.name); if (!b) { rinviati.add(id); continue; }
             let remote; try { remote = JSON.parse(await b.text()); } catch (e) { continue; }
             if (!remote || remote.app !== 'nembo' || remote.kind !== 'sync') continue;
-            const base = s0 ? s0.v : null, L = byId[id];
+            const base = s0 ? s0.v : null, L = byId[id], lV = L ? L.updatedAt || 0 : null;
+            // S-03 (v70, completata nella v71): si scrive solo se qui l'attività è ancora quella letta a inizio giro
+            const scambia = async r => !(await eliminata(id)) && id !== busyId && DB.scambia(id, r, lV);
             if (remote.deleted) {
-              if (L && (L.updatedAt || 0) <= remote.deletedAt) {
+              const mia = L && (base == null ? lV > remote.deletedAt : lV !== base);
+              if (mia) esito.tenute.push(L.codice || id); // modificata qui e non ancora inviata: resta, con i suoi file, e torna su OneDrive
+              else if (L) {
+                if (!await scambia(null)) { rinviati.add(id); continue; }
                 for (const bid of fileIds(L)) await removeBlob(bid);
-                await DB.del(id); delete byId[id]; esito.tolte++; changed = true;
+                delete byId[id]; esito.tolte++; arrivata();
               }
               st[id] = { v: remote.deletedAt, deleted: true, ...vers(f) };
               continue;
             }
             const [R] = pulisciRecord(remote.record); if (!R || R.id !== id) { scartati++; continue; }
             const rV = R.updatedAt || 0;
-            if (!L) {
+            const lChanged = base == null || lV !== base, rChanged = base == null || rV !== base;
+            if (!L || (rChanged && !lChanged && rV > lV)) {
               await prendi(remote);
-              await DB.put(R); byId[id] = R; esito.giu++; changed = true;
-            } else if ((L.updatedAt || 0) === rV) {
+              if (!await scambia(R)) { rinviati.add(id); continue; }
+              byId[id] = R; esito.giu++; arrivata();
+            } else if (lV === rV) {
               if (attesa[id]) await prendi(remote); // stessa versione, mancavano dei file: riprovo solo quelli
-            } else {
-              const lChanged = base == null || (L.updatedAt || 0) > base, rChanged = base == null || rV > base;
-              if (rChanged && !lChanged) {
-                await prendi(remote);
-                // S-03 (v70): se nel frattempo l'hai modificata qui, la versione di OneDrive non la sovrascrive: ci pensa il giro dopo
-                const L2 = await DB.rec(id);
-                if (L2 && (L2.updatedAt || 0) !== (L.updatedAt || 0)) { rinviati.add(id); continue; }
-                await DB.put(R); byId[id] = R; esito.giu++; changed = true;
-              } else if (rChanged && lChanged) {
-                // conflitto: vince la più recente, l'altra diventa una copia
-                await prendi(remote);
-                const when = new Date().toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
-                if (rV > (L.updatedAt || 0)) {
-                  const c = await copia(L, `Versione di questo dispositivo, sostituita il ${when} da una modifica più recente`);
-                  await DB.put(R); byId[id] = R; byId[c.id] = c; esito.giu++; esito.copie.push(c.codice);
-                } else {
-                  const c = await copia(R, `Versione di un altro dispositivo, sostituita il ${when} da una modifica più recente`);
-                  esito.copie.push(c.codice); byId[c.id] = c;
-                  st[id] = { v: rV, ...vers(f) }; // la mia versione partirà al punto 3
-                  continue;
-                }
-                changed = true;
+            } else if (rChanged) {
+              // conflitto: vince la più recente, l'altra diventa una copia. Lo è anche una versione di OneDrive più vecchia
+              // di quella già sincronizzata: l'ha scritta un dispositivo non ancora alla v71 sopra la nostra
+              await prendi(remote);
+              const when = new Date().toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+              if (rV > lV) {
+                const c = await copia(L, `Versione di questo dispositivo, sostituita il ${when} da una modifica più recente`);
+                if (!await scambia(R)) { await togliCopia(c); rinviati.add(id); continue; }
+                byId[id] = R; byId[c.id] = c; esito.giu++; esito.copie.push(c.codice);
+              } else {
+                const c = await copia(R, `Versione di un altro dispositivo, sostituita il ${when} da una modifica più recente`);
+                esito.copie.push(c.codice); byId[c.id] = c; // la mia versione parte al punto 4
               }
-              // solo locale cambiata: parte al punto 3
+              st[id] = { v: rV, ...vers(f) }; await DB.set('sync_state', st); // subito: chiudendo l'app non si rifà la copia
+              arrivata(); continue;
             }
+            // solo locale cambiata: parte al punto 4
             st[id] = { v: rV, ...vers(f) };
-          } catch (e) { if (fatale(e)) throw e; falliti.push(byId[id] ? byId[id].codice || id : id); console.warn('sync: ricezione', id, e); }
+          } catch (e) { if (fatale(e)) throw e; rinviati.add(id); falliti.push(byId[id] ? byId[id].codice || id : id); console.warn('sync: ricezione', id, e); }
         }
         await DB.set('sync_state', st); await DB.set('sync_blobs', sent); await DB.set('sync_attesa', attesa);
         if (changed || esito.copie.length) recSubs.forEach(fn => fn());
-        // 3. cosa va su
+        // 4. cosa va su
         // anche l'attività aperta sullo schermo va su (v69): sul telefono resta spesso aperta fino a fine giornata.
         // Non va su solo se nel frattempo è cambiata anche su OneDrive: se ne occupa il giro dopo, con il confronto.
-        const toPush = Object.values(byId).filter(r => !r._new && !rinviati.has(r.id) && (!st[r.id] || st[r.id].deleted || (r.updatedAt || 0) > (st[r.id].v || 0)));
+        const ora = await kv('sync_del', {});
+        const inviabili = Object.values(byId).filter(r => !r._new && !rinviati.has(r.id) && !(r.id in ora));
+        const toPush = inviabili.filter(r => daInviare(r, st));
         const total = toPush.reduce((a, r) => a + new Set(blobIds(r)).size + 1, 0);
         let done = 0; const prog = () => set({ fase: 'su', done: Math.min(++done, total), total, text: `Invio ${Math.min(done, total)} di ${total}` });
         for (const r of toPush) {
           // S-02 (v70): un errore su un'attività non blocca l'invio delle altre
-          try { if (await pushRecord(r, st, sent, prog)) esito.su++; else falliti.push(r.codice || r.id); }
-          catch (e) { if (fatale(e)) throw e; falliti.push(r.codice || r.id); console.warn('sync: invio', r.id, e); }
+          // v71: si scrive solo sopra la versione vista in questo giro; se intanto l'ha cambiata un altro dispositivo, al giro dopo si confrontano
+          const f = remoti.get(r.id);
+          try { if (await pushRecord(r, st, sent, prog, f ? f.eTag : null)) esito.su++; else falliti.push(r.codice || r.id); }
+          catch (e) { if (fatale(e)) throw e; if (e.code === 'CAMBIATO') { rinviati.add(r.id); again = true; continue; } falliti.push(r.codice || r.id); console.warn('sync: invio', r.id, e); }
           prog(); await DB.set('sync_state', st);
+        }
+        // file che risultavano caricati ma su OneDrive non ci sono più (v71)
+        if (verifica) {
+          const fatte = new Set(toPush.map(r => r.id)); let tutti = true;
+          for (const r of inviabili) if (!fatte.has(r.id) && blobIds(r).some(id => !sent[id])) { if (!(await pushBlobs(r, sent, () => {})).ok) { tutti = false; falliti.push(r.codice || r.id); } }
+          if (tutti) await DB.set('sync_verifica', Date.now());
         }
         try { await odCartelleAllinea(); } catch (e) { console.warn('cartelle su OneDrive', e); }
         const last = Date.now(); await DB.set('sync_last', last);
         const parts = [esito.giu && `${esito.giu} ricevute`, esito.su && `${esito.su} inviate`, esito.tolte && `${esito.tolte} eliminate`, esito.tolteSu && (esito.tolteSu === 1 ? '1 eliminazione inviata' : `${esito.tolteSu} eliminazioni inviate`)].filter(Boolean);
         if (falliti.length) parts.push(falliti.length === 1 ? '1 da riprovare' : falliti.length + ' da riprovare');
+        if (rinviati.size) parts.push(rinviati.size === 1 ? '1 al prossimo giro' : rinviati.size + ' al prossimo giro');
         set({ phase: 'ok', last, text: parts.length ? parts.join(', ') : 'Tutto aggiornato', done: 0, total: 0, fase: '' });
         if (esito.copie.length) notify('warn', 'Sincronizzazione: ' + (esito.copie.length === 1 ? 'un’attività era cambiata su due dispositivi' : esito.copie.length + ' attività erano cambiate su due dispositivi'), {
           detail: 'È rimasta la modifica più recente; l\'altra versione è stata salvata come copia. Controllale e cancella quella che non serve.', items: esito.copie });
+        if (esito.tenute.length) notify('warn', esito.tenute.length === 1 ? 'Un’attività eliminata è rimasta' : esito.tenute.length + ' attività eliminate sono rimaste', {
+          detail: 'Un dispositivo l\'ha eliminata mentre un altro la modificava. Per non perdere le modifiche Nembo l\'ha tenuta: se non serve, eliminala di nuovo.', items: esito.tenute });
         if (esito.mancanti) notify('warn', `Sincronizzazione: ${esito.mancanti} file non ancora su OneDrive`, { detail: 'Le attività sono arrivate, ma alcune foto o allegati non erano ancora stati caricati dall\'altro dispositivo. Riapri Nembo su quel dispositivo con la rete attiva: Nembo li riprende da solo al giro dopo.' });
         if (falliti.length) notify('warn', `Sincronizzazione: ${falliti.length === 1 ? '1 attività non sincronizzata' : falliti.length + ' attività non sincronizzate'}`, {
           detail: 'Le altre sono andate. Queste si riprovano da sole al prossimo giro; se l\'avviso torna, tocca «Sincronizza ora» con una rete stabile.', items: [...new Set(falliti)] });
@@ -203,11 +289,14 @@ const Sync = (() => {
         set({ phase: login ? 'login' : 'err', error: login ? 'Accesso a Microsoft da rinnovare: Impostazioni → OneDrive' : e.message, text: '', fase: '', done: 0, total: 0 });
         if (opts.manual) { if (login) await OD.token().catch(() => {}); else fail('Sincronizzazione non riuscita', e); }
         else if (!login && !state.notified) { state.notified = true; notify('err', 'Sincronizzazione non riuscita', { detail: e.message, code: errCode(e) }); }
-      } finally {
-        running = null;
-        if (again) { again = false; schedule(2000); }
       }
-    })();
+    })).finally(() => {
+      running = null;
+      if (!preso) { // il giro lo sta facendo un'altra scheda di Nembo
+        if (opts.manual) toast('Sincronizzazione già in corso in un’altra scheda');
+        schedule(20000);
+      } else if (again) { again = false; schedule(5000); }
+    });
     return running;
   }
   function schedule(ms = 20000) {
@@ -232,7 +321,7 @@ const Sync = (() => {
     }, 60000);
   }
   return {
-    run, schedule, start, markDeleted, enabled,
+    run, schedule, start, elimina, daInviare, contoCambiato, accettaConto, enabled,
     set busy(id) { const was = busyId; busyId = id || null; if (was && was !== busyId) schedule(4000); },
     get state() { return { ...state }; },
     subscribe(f) { subs.add(f); return () => subs.delete(f); },
@@ -262,6 +351,7 @@ function useSync() {
 function syncLabel(s) {
   // in corso (v69): «Sincronizzato 60 %» mentre controlla OneDrive, «Invio 12 di 30» mentre manda le modifiche
   if (s.phase === 'run') return !s.total ? 'Sincronizzazione…' : s.fase === 'su' ? `Invio ${s.done} di ${s.total}` : `Sincronizzato ${Math.round(s.done / s.total * 100)} %`;
+  if (s.phase === 'conto') return 'Account da confermare';
   if (s.phase === 'login') return 'Accesso da rinnovare';
   if (s.phase === 'err') return 'Sincronizzazione non riuscita';
   if (s.phase === 'offline') return 'Offline';
@@ -276,6 +366,8 @@ function SyncCard({ settings, set }) {
   useEffect(() => OD.subscribe(() => force(x => x + 1)), []);
   const [persist, setPersist] = useState(null);
   useEffect(() => { if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(setPersist).catch(() => {}); }, []);
+  const [nArch, setNArch] = useState(0);
+  useEffect(() => { DB.get('archiviate').then(a => setNArch(Object.keys(a || {}).length)); }, [s.phase]);
   const on = settings.odSync !== false;
   if (!OD.configured(settings)) return null;
   return html`<div class="card">
@@ -285,7 +377,9 @@ function SyncCard({ settings, set }) {
         ${s.phase === 'run' && s.total > 0 && html`<${SyncBar} s=${s} />`}
         ${persist === false && html`<div class="notice">Su questo dispositivo il browser può cancellare i dati di Nembo per fare spazio o alla chiusura. Installa Nembo come app (menu del browser → Installa) e tieni attiva la sincronizzazione: se succede, le attività tornano da OneDrive.</div>`}
         ${s.error && html`<div class="notice err">${s.error}</div>`}
-        <button class="btn block mt-3" disabled=${s.phase === 'run'} onClick=${() => Sync.run({ manual: true })}>${s.phase === 'run' ? html`<div class="spin" />` : html`<${Icon} n="share" s=${18} />`} Sincronizza ora</button>`
+        ${s.phase === 'conto' && html`<div class="notice">Questo account OneDrive è diverso da quello usato prima. La sincronizzazione è ferma finché non confermi.${nArch > 0 ? ` ${nArch === 1 ? 'Un’attività tolta' : nArch + ' attività tolte'} da questo dispositivo ${nArch === 1 ? 'è' : 'sono'} solo sull’account di prima.` : ''}</div>
+          <button class="btn pri block mt-3" onClick=${() => confirm('Caricare tutte le attività di questo dispositivo sull’account collegato adesso?\n\nConferma solo se l’account è tuo.') && Sync.accettaConto()}>Usa questo account</button>`}
+        ${s.phase !== 'conto' && html`<button class="btn block mt-3" disabled=${s.phase === 'run'} onClick=${() => Sync.run({ manual: true })}>${s.phase === 'run' ? html`<div class="spin" />` : html`<${Icon} n="share" s=${18} />`} Sincronizza ora</button>`}`
       : html`<p class="lead" style="margin:var(--sp-2) 0 0">Accedi con Microsoft 365 qui sopra per attivarla.</p>`}
     <p class="lead" style="margin:var(--sp-3) 0 0">Su un dispositivo nuovo basta accedere: le attività arrivano da sole. Vince la modifica più recente; se un’attività è cambiata su due dispositivi, l'altra versione resta come copia. Le attività eliminate spariscono ovunque, i file restano nella cartella dell'app su OneDrive.</p>
   </div>`;

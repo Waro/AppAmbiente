@@ -4,6 +4,21 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Nem
 
 ## [Non rilasciato]
 
+## [nembo-v71] — 2026-12-23
+
+### Corretto
+- **Sincronizzazione senza perdite** (`js/sync.js`, `js/onedrive.js`, `js/core.js`):
+  - S-05 Account: i registri valgono per un account solo (kv `sync_conto`). Con un account o un tenant diverso la sincronizzazione, il caricamento e la configurazione su OneDrive si fermano finché non si conferma («Usa questo account»); poi i registri si azzerano e tutto si ricarica. Prima Nembo scriveva «Tutto aggiornato» senza caricare nulla, e «Rimuovi i dati» dava le attività per salvate.
+  - S-06 `OD.putSolo`: attività e lapidi si scrivono solo sopra la versione già vista (`If-Match`; `conflictBehavior=fail` se il file non c'è). Se intanto è cambiata, al giro dopo si confrontano e nasce la copia. Se il browser non lascia passare `If-Match` si rilegge l'eTag subito prima di scrivere.
+  - S-07 Versioni confrontate per differenza e non per «più recente» (`Sync.daInviare`); `updatedAt` cresce sempre (`useAutosave`, `DB.salva`). Prima, con un orologio avanti, la modifica dell'altro dispositivo non partiva.
+  - S-08 Modifica contro eliminazione: un'attività modificata e non ancora inviata non si elimina, resta con i suoi file e torna su OneDrive, con un avviso.
+  - S-09 `DB.scambia`: ricezione, conflitto ed eliminazione scrivono solo se l'attività è ancora quella letta, nella stessa transazione. `DB.elimina` toglie l'attività e segna la lapide insieme.
+  - S-10 Verifica: ciò che risulta caricato ma su OneDrive non c'è più si rimanda (attività a ogni giro, file una volta al giorno o con «Sincronizza ora»); un'attività sparita dal dispositivo senza essere stata eliminata si riprende.
+  - S-11 Un solo giro alla volta anche con più schede aperte (Web Locks).
+
+### Aggiunto
+- `tools/prove-sync.py`: prove della sincronizzazione nel browser con OneDrive simulato e dati inventati.
+
 ### Documentazione
 - Documenti allineati alla v70 (2026-12-23): README (OneDrive, scheda File, modelli, elenchi, file del codice), guida rapida, requisiti, architettura (`js/affianca.js`), checklist di rilascio (testi applicati ed elencati, D-13), indice. Nuove decisioni D-48 (documenti rifatti all'invio), D-49 (una cartella per attività), D-50 (modelli e configurazione da OneDrive). Nessuna modifica al codice.
 

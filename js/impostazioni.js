@@ -223,7 +223,8 @@ async function wipeStatus() {
   const st = (await DB.get('sync_state')) || {};
   const del = Object.keys((await DB.get('sync_del')) || {}).length;
   const syncOn = Sync.enabled();
-  const pending = syncOn ? recs.filter(r => !st[r.id] || (r.updatedAt || 0) > (st[r.id].v || 0)) : recs;
+  // account cambiato e non ancora confermato (v71): il registro parla dell'account di prima, quindi qui nulla è al sicuro
+  const pending = syncOn && !(await Sync.contoCambiato()) ? recs.filter(r => Sync.daInviare(r, st)) : recs;
   return { total: recs.length, pending, del, syncOn };
 }
 async function wipeDevice() {
@@ -252,10 +253,10 @@ async function wipeDevice() {
    sincronizzazione di non riscaricarle; «Riporta sul dispositivo» lo svuota e le attività tornano al giro successivo. */
 const ARCH_MESI = [[6, '6 mesi'], [12, '1 anno'], [24, '2 anni']];
 async function archiviabili(records, mesi, od) {
-  if (!Sync.enabled()) return [];
+  if (!Sync.enabled() || await Sync.contoCambiato()) return [];
   const st = (await DB.get('sync_state')) || {}, lim = Date.now() - mesi * 30.44 * 86400000;
   return records.filter(r => !r._new && r.type !== 'cli' && r.type !== 'app' && r.type !== 'todo' && !attAperta(r, od) && (r.updatedAt || 0) < lim
-    && st[r.id] && !st[r.id].deleted && (r.updatedAt || 0) <= (st[r.id].v || 0));
+    && !Sync.daInviare(r, st));
 }
 function ArchiviaCard() {
   const od = useOdSynced();
@@ -272,8 +273,11 @@ function ArchiviaCard() {
     if (!L || !L.length || !confirm(`Togliere ${L.length} ${L.length === 1 ? 'attività' : 'attività'} da questo dispositivo? Restano su OneDrive e tornano con «Riporta sul dispositivo».`)) return;
     setBusy(true);
     const a = { ...((await DB.get('archiviate')) || {}) };
-    for (const r of L) { for (const id of new Set(fileIds(r))) await removeBlob(id); await DB.del(r.id); a[r.id] = { il: Date.now(), codice: r.codice || '' }; }
-    await DB.set('archiviate', a); setArch(a); setBusy(false);
+    // prima l'elenco, poi i dati (v71): la sincronizzazione riprende da OneDrive ciò che manca e non è in elenco
+    for (const r of L) a[r.id] = { il: Date.now(), codice: r.codice || '' };
+    await DB.set('archiviate', a);
+    for (const r of L) { await DB.del(r.id); for (const id of new Set(fileIds(r))) await removeBlob(id); }
+    setArch(a); setBusy(false);
     toast(`${L.length} ${L.length === 1 ? 'attività tolta' : 'attività tolte'} da questo dispositivo`);
     location.reload();
   };

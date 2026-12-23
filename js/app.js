@@ -27,7 +27,9 @@ function SyncBtn({ onErr }) {
     await Sync.run();
     const x = Sync.state;
     if (x.phase === 'ok') toast(!x.text || x.text === 'Tutto aggiornato' ? 'Tutto già sincronizzato' : 'Sincronizzato: ' + x.text);
-    else onErr(x.error || 'La sincronizzazione non è riuscita.');
+    else if (x.phase === 'conto') onErr('Questo account è diverso da quello usato prima: la sincronizzazione è ferma finché non lo confermi.', 'Account OneDrive da confermare');
+    else if (x.phase === 'err' || x.phase === 'login') onErr(x.error || 'La sincronizzazione non è riuscita.');
+    else toast('Sincronizzazione già in corso in un’altra scheda');
   };
   const lab = 'Sincronizza ora · ' + (run ? 'in corso' : l + (s.last ? ', ultima ' + quandoIt(s.last) : ''));
   return html`<button class="btn-icon" aria-label=${lab} title=${lab} style=${'color:' + (run ? 'var(--blue)' : c)} onClick=${tap}>
@@ -249,8 +251,8 @@ function App() {
     const t = setTimeout(tutte, 10000); addEventListener('online', tutte);
     return () => { clearTimeout(t); removeEventListener('online', tutte); };
   }, []);
-  const saveRec = useCallback(async rec => {
-    await DB.put(rec);
+  const saveRec = useCallback(async rec0 => {
+    const rec = await DB.salva(rec0);
     setRecords(rs => { const i = rs.findIndex(x => x.id === rec.id); if (i < 0) return [...rs, rec]; const c = rs.slice(); c[i] = rec; return c; });
     Sync.schedule(); if (rec.type !== 'todo') OdAuto.metti(rec);
   }, []);
@@ -271,17 +273,16 @@ function App() {
   }, []);
   const delRec = async rec => {
     if (!confirm('Eliminare definitivamente? Foto e allegati vengono cancellati da questo telefono.')) return;
+    await Sync.elimina(rec.id);
     for (const b of fileIds(rec)) await removeBlob(b);
-    await DB.del(rec.id);
-    Sync.markDeleted(rec.id);
     setRecords(rs => rs.filter(x => x.id !== rec.id));
     toast('Eliminato');
     if (wide) select(null); else goBack();
   };
   // eliminazione senza cambiare schermata (appuntamenti della Programmazione)
   const removeRec = async rec => {
+    await Sync.elimina(rec.id);
     for (const b of fileIds(rec)) await removeBlob(b);
-    await DB.del(rec.id); Sync.markDeleted(rec.id);
     setRecords(rs => rs.filter(x => x.id !== rec.id));
   };
   // colori dei tag coerenti in tutta l'app

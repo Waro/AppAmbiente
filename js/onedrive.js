@@ -186,28 +186,50 @@ const OD = (() => {
   const okSync = p => typeof p === 'string' && p.startsWith(SYNC) && !p.includes('..') && /^[\w\-./]+$/.test(p);
   const enc = p => p.split('/').map(encodeURIComponent).join('/');
   // opt.onProgress(inviati, totale): avanzamento dei file grandi (backup)
+  /* opt.solo (v71): scrittura condizionata. Con un eTag il file si sostituisce solo se su OneDrive è ancora quello;
+     con null si crea solo se non c'è. Altrimenti errore con code 'CAMBIATO' e su OneDrive non cambia nulla. */
+  let _senzaCond = false; // il browser non lascia passare If-Match: si rilegge l'eTag subito prima di scrivere
+  const cambiato = () => Object.assign(new Error('il file è cambiato su OneDrive'), { code: 'CAMBIATO' });
+  async function etagDi(path) {
+    const r = await gFetch(`${ROOT}:/${enc(path)}?$select=eTag`, { headers: { Authorization: 'Bearer ' + await OD.token({ silent: true }) } });
+    if (r.status === 404) return null;
+    if (!r.ok) throw await gErr(r);
+    return (await r.json()).eTag || null;
+  }
+  async function putSolo(path, blob, type, solo) {
+    if (solo && !_senzaCond) {
+      try { return await putRaw(path, blob, type, { solo }); }
+      catch (e) { if (!(e instanceof TypeError) || !navigator.onLine) throw e; }
+      if (await etagDi(path) !== solo) throw cambiato();
+      const item = await putRaw(path, blob, type); _senzaCond = true; return item;
+    }
+    if (solo) { if (await etagDi(path) !== solo) throw cambiato(); return putRaw(path, blob, type); }
+    return putRaw(path, blob, type, { solo: null });
+  }
   async function putRaw(path, blob, type, opt = {}) {
     if (!okSync(path)) throw new Error('percorso non ammesso');
     const max = path.startsWith(BACKUP_DIR) ? BACKUP_MAX : MAX_SIZE;
     if (blob.size > max) throw new Error('file oltre ' + Math.round(max / 1048576) + ' MB');
     const t = await OD.token({ silent: true });
+    const cond = opt.solo !== undefined, modo = cond && opt.solo === null ? 'fail' : 'replace', seCond = opt.solo ? { 'If-Match': opt.solo } : {};
+    const errore = async r => cond && (r.status === 412 || r.status === 409) ? cambiato() : gErr(r);
     if (blob.size <= 4 * 1048576) {
-      const r = await gFetch409(`${ROOT}:/${enc(path)}:/content?@microsoft.graph.conflictBehavior=replace`, {
-        method: 'PUT', headers: { Authorization: 'Bearer ' + t, 'Content-Type': type || 'application/octet-stream' }, body: blob });
-      if (!r.ok) throw await gErr(r);
+      const r = await gFetch409(`${ROOT}:/${enc(path)}:/content?@microsoft.graph.conflictBehavior=${modo}`, {
+        method: 'PUT', headers: { Authorization: 'Bearer ' + t, 'Content-Type': type || 'application/octet-stream', ...seCond }, body: blob });
+      if (!r.ok) throw await errore(r);
       return r.json();
     }
     const s = await gFetch409(`${ROOT}:/${enc(path)}:/createUploadSession`, {
-      method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': 'replace' } }) });
-    if (!s.ok) throw await gErr(s);
+      method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...seCond },
+      body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': modo } }) });
+    if (!s.ok) throw await errore(s);
     const { uploadUrl } = await s.json();
     if (!/^https:\/\/[a-z0-9.-]+\.(sharepoint\.com|microsoft\.com)\//i.test(uploadUrl)) throw new Error('indirizzo di caricamento inatteso');
     const CH = 10 * 327680;
     for (let o = 0; o < blob.size; o += CH) {
       const end = Math.min(o + CH, blob.size);
       const r = await gFetch(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${o}-${end - 1}/${blob.size}` }, body: blob.slice(o, end) });
-      if (!r.ok && r.status !== 202) throw await gErr(r);
+      if (!r.ok && r.status !== 202) throw await errore(r);
       if (opt.onProgress) opt.onProgress(end, blob.size);
       if (end === blob.size) return r.json();
     }
@@ -270,7 +292,7 @@ const OD = (() => {
     return y;
   }
   return {
-    configured, init, login, logout, token, upload, me, sniff, putRaw, list, getRaw, elenco, percorso, rinomina, pulisci: cleanSegment,
+    configured, init, login, logout, token, upload, me, sniff, putRaw, putSolo, list, getRaw, elenco, percorso, rinomina, pulisci: cleanSegment,
     get account() { return account; },
     get error() { return lastError; },
     subscribe(f) { listeners.add(f); return () => listeners.delete(f); },
@@ -499,6 +521,7 @@ async function odSync(records, settings) {
   if (!OD.account) { toast('Collega prima OneDrive in Impostazioni'); return; }
   if (!navigator.onLine) { toast('Sei offline: riprova quando c\'è rete'); return; }
   // un caricamento in sottofondo in corso finisce prima, così lo stesso file non parte due volte
+  if (await Sync.contoCambiato()) { toast('Account OneDrive diverso da prima: confermalo in Impostazioni → OneDrive'); return; }
   _odManuale = true; if (OdAuto.corsa) await OdAuto.corsa;
   try { return await odSyncVai(records, settings); } finally { _odManuale = false; OdAuto.vai(); }
 }
@@ -510,7 +533,7 @@ async function odSyncVai(records, settings) {
   const aggiornate = [];
   for (const r0 of records) {
     const r = await fileRigeneraVecchi(r0, settings);
-    if (r !== r0) { const d = recDest(r.id); if (d) d.up(() => r); else { await DB.put(r); Sync.refresh(); } }
+    if (r !== r0) { const d = recDest(r.id); if (d) d.up(() => r); else { await DB.salva(r); Sync.refresh(); } }
     aggiornate.push(r);
   }
   records = aggiornate;
@@ -619,6 +642,8 @@ const OdAuto = (() => {
   const metti = r => { if (!r || !r.id || !odAutoOn() || !OD.account) return; coda.set(r.id, r); clearTimeout(timer); timer = setTimeout(vai, 3000); };
   async function vai() {
     if (corsa || _odManuale || !navigator.onLine || !OD.account) return;
+    if (await Sync.contoCambiato()) return; // account diverso (v71): si aspetta la conferma in Impostazioni → OneDrive
+    if (corsa || _odManuale) return;
     corsa = (async () => {
       while (coda.size && navigator.onLine && !_odManuale) {
         const [id, r] = coda.entries().next().value; coda.delete(id);
