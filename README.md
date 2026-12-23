@@ -97,7 +97,7 @@ Il tasto "Preleva" apre la matrice giusta e crea il campione già con descrizion
 
 ## Split screen e ordine degli elenchi (v67)
 
-Nelle attività con planimetrie, da 1000 px, il tasto con i due pannelli in alto a destra apre lo **split screen**: menu ed elenco si chiudono, restano la scheda e la pianta, che si apre nel pannello invece che a tutto schermo e si riadatta quando sposti la linea in mezzo. Negli elenchi il selettore **Data · Cliente · Commessa** decide l'ordine, e la scelta resta per ogni elenco (le Campagne radon restano in ordine di scadenza).
+Nelle attività con planimetrie, da 1000 px, il tasto con i due pannelli in alto a destra apre lo **split screen**: menu ed elenco si chiudono, restano la scheda e la pianta, che si apre nel pannello invece che a tutto schermo e si riadatta quando sposti la linea in mezzo. Negli elenchi il selettore **Data · Cliente · Commessa** decide l'ordine, e la scelta resta per ogni elenco (le Campagne radon restano in ordine di scadenza). Per cliente c'è una card per immobile, con il nome dell'immobile e il numero delle attività in cima alla card (v68).
 
 ## Sopralluogo RA (Responsabile Amianto)
 
@@ -132,28 +132,27 @@ Campionatori, addetto alla verifica della taratura e codici d'analisi si imposta
 Nuova attività → **Sopralluogo HSE** → *Avanti*: **Primo sopralluogo** (dalla v56 Esteso o Sintetico si sceglie quando generi il report, in Anagrafica o nel Riepilogo) oppure **Sopralluogo periodico**
 (*Carica Word o JSON*, *Da un report in Nembo*; il formato è quello del report).
 
-**Primo sopralluogo a note** (`js/hs-note.js`, v53): stessa interfaccia del Verbale HSE, schede Anagrafica · Note · Check-list · File.
-- I tag proposti sono i capitoli del formato (Esteso: le 13 schede; Sintetico: capitoli 3–7). Quando una nota ha il tag di un capitolo
-  compaiono anche le sue sottosezioni (Esteso) o voci della checklist (Sintetico, es. «3.2 Recinzione deteriorata»).
-- Le note si raggruppano da sole per capitolo; quelle senza capitolo restano in fondo e non vanno nel Word. Tenendo premuta una nota
-  si selezionano più note e *Tag (N)* dà o toglie i tag a tutte. La fotocamera della barra crea una nota con la foto.
-- **Check-list**: elenco dei capitoli, verde con note, rosso senza note, grigio *Non pertinente* (scelto toccando il capitolo).
-  Prima del Word, se ci sono capitoli rossi, un foglio propone *Non pertinente*, *Aggiungi una nota* o *Genera lo stesso*.
-- **Word**: Esteso, note nella scheda del capitolo e della sottosezione, «Nessuna criticità rilevata» dove non ci sono note, tabella di
-  rischio vuota; Sintetico, nota con capitolo e voce nelle annotazioni della voce, nota con il solo capitolo in «Condizioni generali»
-  («Aree esterne: testo»), risposte Sì/No/N.A. vuote. Rischio e risposte si completano nel Word.
+**Primo sopralluogo a osservazioni** (`js/hs-note.js`, v53; «osservazioni» dalla v56, nel codice `noteSop`): stessa interfaccia del Verbale HSE, schede Anagrafica · Osservazioni · Check-list · File.
+- I tag proposti sono i 13 capitoli dell'Esteso, qualunque sia il report (`formatoLibero`, v56). Quando un'osservazione ha il tag di un capitolo compaiono anche le sue sottosezioni.
+  Esteso o Sintetico si scelgono quando si genera il report; nel Sintetico ogni capitolo confluisce in quello corrispondente (`HS_E2S`, `hsInSintetico`). I sopralluoghi creati tra la v53 e la v55 tengono i capitoli del loro formato.
+- Le osservazioni si raggruppano da sole per capitolo; quelle senza capitolo restano in fondo e non vanno nel Word. Tenendo premuta un'osservazione
+  se ne selezionano più di una e *Tag (N)* dà o toglie i tag a tutte. La fotocamera della barra crea un'osservazione con la foto.
+- **Check-list**: elenco dei capitoli, verde con osservazioni, rosso senza, grigio *Non pertinente* (scelto toccando il capitolo).
+  Prima del Word, se ci sono capitoli rossi, un foglio propone *Non pertinente*, *Aggiungi un'osservazione* o *Genera lo stesso*.
+- **Word**: Esteso, osservazioni nella scheda del capitolo e della sottosezione, «Nessuna criticità rilevata» dove non ce ne sono, tabella di
+  rischio vuota; Sintetico, osservazioni in «Condizioni generali» con il nome del capitolo davanti («Aree esterne: testo»), risposte Sì/No/N.A. vuote. Rischio e risposte si completano nel Word.
 
 **Report a schede o checklist** (sopralluogo periodico e report salvati prima della v53): **Esteso** (schede per sistema con situazione rilevata, attività di miglioramento,
 priorità, natura del rischio, costo, competenza e termine; anagrafica, visite, catasto, inquadramento) e **Sintetico**
 (checklist SI / NO / N.A. con note per voce, descrizione generale, azioni con gravità).
 
-- **Modelli Word**: si caricano in Impostazioni → Modelli (o arrivano con la configurazione). Contengono i testi fissi e
-  i segnaposto `@@…@@` che l'app compila. Restano sul dispositivo: **non vanno mai nel repository**.
+- **Modelli Word**: si caricano in Impostazioni → Modelli (o arrivano con la configurazione, o da «Prendi da OneDrive», v69). Contengono i testi fissi e
+  i segnaposto `@@…@@` che l'app compila; forme, frecce e caselle di testo del modello restano nel report (v68). Restano sul dispositivo: **non vanno mai nel repository**.
 - **Anno precedente**: "Parti dal report precedente" importa il Word dell'anno scorso o il .json della vecchia app.
   Nel Word nuovo il testo rimasto uguale resta **nero**, quello nuovo o modificato esce in **rosso** (interruttore «Novità in rosso»). Senza report precedente tutto resta nero.
   Dall'archivio di un report, "Nuovo report per il prossimo sopralluogo" fa lo stesso partendo da Nembo.
   Dall'import arriva solo testo semplice: grassetti e immagini nel testo non vengono ripresi (le immagini vanno tra le foto precedenti).
-- **Scrittura**: Detta (riconoscimento vocale di Chrome, serve rete), Frasi tipo e personali, Riformula (regole locali).
+- **Scrittura**: Detta (riconoscimento vocale di Chrome, serve rete). Frasi tipo e «Riformula» non ci sono più: tolte dall'interfaccia nella v56 e dal codice nella v70.
 - **Foto**: salvate come nel resto dell'app; due gruppi (sopralluogo precedente e attuale), scelta di quelle da includere, didascalie,
   collegamento alla voce della checklist nel Sintetico. Massimo 250 nel report.
   Nell'Esteso (dalla v52) ogni campo «Situazione rilevata» ha la fotocamera sotto il microfono: la foto ha `ref` = `sch.<sezione>[.<sottosezione>]`,
@@ -165,15 +164,15 @@ priorità, natura del rischio, costo, competenza e termine; anagrafica, visite, 
 
 ## Verbale HSE
 
-Nuova attività HSE: Nuova attività → *Verbale HSE* (codice `VS-AAAA-NNN`). Dati del sopralluogo e un elenco di **note**, ognuna con titolo, testo (anche dettato), foto e tag; le note si riordinano e si filtrano per tag. La fotocamera nella barra azioni apre una nota nuova con la foto. Appunti, ZIP e OneDrive come le altre attività (foto in `note/`); niente fogli firme.
+Nuova attività HSE: Nuova attività → *Verbale HSE* (codice `VS-AAAA-NNN`). Dati del sopralluogo e un elenco di **osservazioni**, ognuna con titolo, situazione rilevata (anche dettata), attività di miglioramento, foto e tag; si riordinano e si filtrano per tag. La fotocamera nella barra azioni apre un'osservazione nuova con la foto. Appunti, ZIP e OneDrive come le altre attività (foto in `note/`); niente fogli firme.
 
-**Tag**: ogni nota del verbale e gli *Appunti* di tutte le attività hanno i tag. Toccando *+ Tag* Nembo propone i tag già usati (i più frequenti per primi); se ne scrivi uno nuovo, *Crea «…»*. I tag stanno nelle attività, quindi si sincronizzano con loro. Ogni tag ha un colore suo, preso da una tavolozza diversa dai colori dei tipi di attività.
+**Tag**: ogni osservazione e gli *Appunti* di tutte le attività hanno i tag. Toccando *+ Tag* Nembo propone i tag già usati (i più frequenti per primi); se ne scrivi uno nuovo, *Crea «…»*. I tag sono nelle attività, quindi si sincronizzano con loro. Ogni tag ha un colore suo, preso da una tavolozza diversa dai colori dei tipi di attività.
 
 ## Word del Verbale HSE
 
 - Modello in Impostazioni → Modelli: *Modello Word Verbale HSE* (`vs.docx`, chiave `tpl_vs`; non va nel repository). Segnaposto: `@@TITOLO@@`, `@@INDIRIZZO@@`, `@@COMMITTENTE@@`, `@@FONDO@@`, `@@DATAREPORT@@`, `@@REDATTO@@`, `@@VERIFICATO@@`, `@@APPROVATO@@` (v65), `@@PROTOCOLLO@@`, `@@COMMESSA@@`, `@@PROCURA@@`, `@@AN_INDIRIZZO@@`, `@@DESCRAREA@@`, riga ripetuta `@@V_DATA@@`/`@@V_PRESENTI@@`, immagini con testo alternativo `@@COPERTINA@@` e `@@INQUADRAMENTO@@`, scheda prototipo `@@S_TITOLO@@` (titolo) + tabella con `@@S_SIT@@`, `@@S_FOTO@@`, `@@S_MIG@@`; piè di pagina `@@ASSET@@`, `@@MESEANNO@@`, `@@REVISIONE@@`. Un modello senza `@@APPROVATO@@` (prima della v65) funziona ancora, ma Modelli e l'Anagrafica del verbale chiedono di sostituirlo (`vsTplStato`).
-- `js/vs-word.js` (`vsBuildDocx`, `vsWord`): una scheda per nota, una per pagina; foto nella colonna «Documentazione fotografica». Il sommario si aggiorna all'apertura in Word.
-- Verbale: in Anagrafica *Dati del report* (titolo, fondo, data report, redatto, verificato, protocollo, revisione, procura, foto di copertina), *Identificazione dell'asset* (descrizione area, presenti, inquadramento), *Sopralluoghi precedenti*; nelle note *Situazione rilevata* e *Attività di miglioramento*. *Genera Word* al centro della barra in Anagrafica e in Opzioni; il Word va anche nello ZIP e su OneDrive.
+- `js/vs-word.js` (`vsBuildDocx`, `vsWord`): una scheda per osservazione, una per pagina; foto nella colonna «Documentazione fotografica». Il sommario si aggiorna all'apertura in Word.
+- Verbale: in Anagrafica *Dati del report* (titolo, fondo, data report, redatto, verificato, approvato, protocollo, revisione, procura, foto di copertina), *Identificazione dell'asset* (descrizione area, presenti, inquadramento), *Sopralluoghi precedenti*; nelle osservazioni *Situazione rilevata* e *Attività di miglioramento*. *Genera Word* al centro della barra in Anagrafica e in Opzioni; il Word va anche nello ZIP e su OneDrive.
 
 ## Attività da PC, Kanban e ToDo (v63)
 
@@ -232,8 +231,8 @@ Ogni attività è divisa in schede, con un selettore come quello Ambiente / HSE 
 | Sopralluogo RA | Anagrafica · Manufatti (con monitoraggio aria) |
 | Campagna radon | Anagrafica · Punti · Firme |
 | Monitoraggio aria | Anagrafica · Punti |
-| Sopralluogo HSE | a note: Anagrafica · Osservazioni · Check-list · File; a schede o checklist: Anagrafica · Sezioni · File |
-| Verbale HSE | Anagrafica · Osservazioni |
+| Sopralluogo HSE | a osservazioni: Anagrafica · Osservazioni · Check-list · File; a schede o checklist: Anagrafica · Sezioni · File |
+| Verbale HSE | Anagrafica · Osservazioni · File |
 
 - **Anagrafica**: dati della commessa, data, ora e stato, e in fondo l'archivio (ZIP, Elimina; scheda PDF nel radon). I documenti da consultare durante il sopralluogo (PDF, foto, Word) sono in cima alla scheda **File** (v57). La barra in basso ha *Carica su OneDrive*.
 - La scheda del contenuto ha gli appunti e le planimetrie; la barra in basso cambia con la scheda (*Nuova area REC*, *Nuovo campione*, *Prossimo da verificare*, *Salva e firma*…).
@@ -314,6 +313,9 @@ su OneDrive e nella condivisione va la versione annotata.
 - **Scheda File** (dalla v46, `js/file.js`): in ogni attività i documenti da generare (schede campioni dal modello aziendale in PDF ed Excel,
   riepilogo Word, scheda radon, schede aria, PDF dei fogli firme). Grigio da generare, verde generato, ambra se i dati sono cambiati dopo
   (`fileSig`); «Rigenera» crea `_rev1`, `_rev2`… senza cancellare il precedente.
+- **All'invio** (dalla v68): «Carica su OneDrive» rifà i documenti ambra con i dati e il modello attuali e sostituisce lo stesso file, senza una revisione nuova. I documenti mai generati non si creano.
+- **Modello nuovo** (dalla v68): i report già fatti restano come sono, con la nota «Fatto con il modello di prima»; «Rigenera» li rifà con quello caricato ora.
+- **Foto mancanti** (dalla v68): le foto scattate su un altro dispositivo si riprendono da OneDrive; se una non si trova, il Word HSE non si genera e Nembo dice quale manca.
 - **Concludi l'attività** (dalla v50, ⋯ Opzioni): chiude l'attività anche con manufatti non visionati o foto mancanti, con conferma, elenco di cosa manca
   e motivo facoltativo (`r.conclusa = { il, motivo, mancanze }`). Esce da «Da completare» e dai numeri del menu; si riapre dalle Opzioni.
   Nell'RA concluso i manufatti senza stato restano «Non visionato».
@@ -339,7 +341,11 @@ Ricerca in tutte le attività salvate sul dispositivo, anche offline. Si apre da
 
 **Con l'account Microsoft 365 collegato** (Impostazioni → OneDrive → Accedi): "Carica su OneDrive" invia foto, allegati,
 PDF e `dati.json` nella cartella dell'app dentro OneDrive › App, una cartella per indagine o campagna. Il nome di quella cartella dipende dal **nome registrato per l'app in Entra ID**, non dal codice: se rinomini l'app qui, per cambiare anche il nome della cartella su OneDrive va rinominata separatamente la app registration in Entra ID (basta il nome visualizzato, non serve ricreare le credenziali).
-Foto, allegati, video e file generati si caricano una volta sola; `dati.json` e le planimetrie annotate vengono sostituiti a ogni invio. Dalla v58b l'invio carica solo ciò che c'è: Word, PDF ed Excel si generano dalla scheda File (o dal Riepilogo), mai durante l'invio. Vale anche per la condivisione senza OneDrive.
+Foto, allegati, video e file generati si caricano una volta sola; `dati.json` viene sostituito a ogni invio. L'invio carica solo ciò che c'è: Word, PDF ed Excel si generano dalla scheda File (o dal Riepilogo); dalla v68 l'invio rifà solo quelli già generati i cui dati sono cambiati.
+**Una cartella per attività** (dalla v69): il nome è in `_nembo/cartelle.json`, uguale su tutti i dispositivi. Se cambiano codice, cliente o sito, all'invio la cartella si rinomina: non ne nasce una seconda. Le cartelle doppie create prima della v69 restano: si eliminano a mano da OneDrive.
+**Revisioni nella cartella** (dalla v69): una foto sostituita o una planimetria annotata di nuovo entra accanto a quella di prima con `_rev1`, `_rev2`…; le foto nuove si aggiungono con il loro nome e i file già presenti, con lo stesso nome e lo stesso peso, non si ricaricano.
+**Avanzamento** (dalla v69): «Invio 12 di 30» con la barra che si riempie.
+ Vale anche per la condivisione senza OneDrive.
 **Più attività insieme** (dalla v49, `js/selezione.js`): tocco prolungato su un'attività negli elenchi o in «Da completare» (su PC il tasto «Seleziona»),
 poi un solo invio su OneDrive, ognuna nella sua cartella; senza OneDrive un solo file ZIP.
 **Togli dal dispositivo** (dalla v49, Impostazioni → Dati su questo dispositivo, `ArchiviaCard`): con la sincronizzazione attiva, le attività concluse,
@@ -349,23 +355,27 @@ Permesso usato: `Files.ReadWrite.AppFolder` (delegato): l'app legge e scrive sol
 
 **Sincronizzazione tra dispositivi** (dalla v20, Impostazioni → OneDrive → *Sincronizza tra i dispositivi*, attiva di default):
 con lo stesso account Microsoft, telefono, tablet e PC vedono le stesse attività. Parte da sola all'apertura dell'app, quando torna
-la rete e poco dopo ogni modifica; c'è anche il tasto *Sincronizza ora*. Su un dispositivo nuovo basta accedere: le attività arrivano da sole.
+la rete, poco dopo ogni modifica e, dalla v69, ogni 3 minuti con Nembo aperto e quando l'app va in secondo piano (telefono bloccato); c'è anche il tasto *Sincronizza ora*. Su un dispositivo nuovo basta accedere: le attività arrivano da sole.
 - Usa la sottocartella `_nembo/` della cartella dell'app (una scheda per attività e i file per id), separata dalle cartelle leggibili di "Carica su OneDrive".
   In `_nembo/chiavi/` c'è la chiave pubblica di ogni tuo dispositivo, per riconoscerne i backup firmati.
 - Quello che arriva da OneDrive passa gli stessi controlli del ripristino: attività o file non validi non vengono salvati e lo dicono le Notifiche.
 - Vince la modifica più recente; se un'attività è cambiata su due dispositivi, l'altra versione diventa una copia ("· copia") con le sue foto, e lo dice nelle Notifiche.
 - Un'attività eliminata sparisce anche dagli altri dispositivi; i suoi file restano su OneDrive.
-- L'attività aperta sullo schermo non viene sovrascritta: si aggiorna quando la chiudi.
+- L'attività aperta sullo schermo va su OneDrive come le altre (v69), ma non viene sovrascritta: se è cambiata anche altrove si aggiorna quando la chiudi.
+- Un'attività che non si riesce a sincronizzare non ferma le altre (v70): un avviso riporta i codici e Nembo riprova al giro dopo. Se OneDrive è occupato o la rete cade per un attimo, la richiesta si ripete fino a 3 volte.
+- Durante il giro si legge «Sincronizzato 60 %» (controllo) o «Invio 12 di 30» (invio), nel menu laterale e in Impostazioni → OneDrive (v69).
 - Non chiede mai l'accesso a Microsoft da sola: se la sessione è scaduta lo segnala in Impostazioni.
 - Modelli, configurazione e firma del tecnico non passano dalla sincronizzazione delle attività: dalla v51 hanno la loro copia in `_nembo/config/` (vedi sotto).
 Controlli: solo PDF, JPEG, PNG verificati sul contenuto, massimo 60 MB, nomi ripuliti, registro degli ultimi caricamenti in Impostazioni.
 ID applicazione e ID tenant stanno nel file di configurazione, non nel codice.
 
-**Configurazione su OneDrive** (dalla v51, `cfgSuOneDrive` / `cfgDaOneDrive` in `js/app.js`):
+**Configurazione su OneDrive** (dalla v51, `cfgSuOneDrive` / `cfgDaOneDrive` in `js/config.js`):
 - `_nembo/config/configurazione.json` con impostazioni e modelli; la prima copia di ogni mese resta anche in `configurazione_AAAA-MM.json`.
 - Interruttore *Salva su OneDrive* in Impostazioni → File di configurazione (`cfgOd`, attivo di default). Si aggiorna 5 s dopo ogni modifica, solo dai dispositivi «collegati» (kv `cfg_od`): uno nuovo non sovrascrive la configurazione buona prima del ripristino.
 - La **firma del tecnico** va su OneDrive solo cifrata con un **PIN di 6 cifre** (PBKDF2-SHA256 310.000 iterazioni, AES-GCM); sul dispositivo resta la chiave non esportabile, mai il PIN. Senza PIN la firma non va su OneDrive.
 - Il codice utente non va su OneDrive: resta nel file di configurazione esportato.
+- **Ripristino con scelta** (v69): quale copia (l'ultima o quella di inizio mese) e cosa prendere: modelli, nome del tecnico, firma, preferenze. Se un altro dei tuoi dispositivi ha modelli diversi e più recenti, Nembo lo propone (v68).
+- **Prendi da OneDrive** (v69, Impostazioni → Modelli): prende i modelli uno per uno dalla configurazione, senza il selettore di file del telefono.
 
 **Backup su OneDrive** (dalla v51): con l'account collegato il pulsante della pagina Backup diventa *Salva su OneDrive* e salva lo ZIP firmato in `_nembo/backup/`
 (fino a 2 GB, a blocchi, senza la firma del tecnico). La pagina Backup mostra gli ultimi 3 e li ripristina con un tocco;
@@ -450,10 +460,12 @@ Niente colori, dimensioni del testo, raggi o spazi scritti a mano. Token, compon
 | `js/plan.js` | planimetrie: visualizzatore, disegno, etichette, PDF annotato |
 | `js/office.js` | scheda campioni Excel e riepilogo Word |
 | `js/ra.js` | sopralluogo RA: manufatti, stato di conservazione, anno di incarico |
-| `js/hs-data.js`, `js/hs-word.js`, `js/hs-leggi.js`, `js/hs.js`, `js/hs-note.js` | sopralluogo HSE: dati fissi e modello dell'attività, motore Word (modelli .docx con JSZip), lettura dei report precedenti e import, report a schede e checklist, sopralluogo a note |
+| `js/hs-data.js`, `js/hs-word.js`, `js/hs-leggi.js`, `js/hs.js`, `js/hs-note.js` | sopralluogo HSE: dati fissi e modello dell'attività, motore Word (modelli .docx con JSZip), lettura dei report precedenti e import, report a schede e checklist, sopralluogo a osservazioni |
 | `js/verbale.js`, `js/vs-word.js` | Verbale HSE e il suo Word |
 | `js/clienti.js` | anagrafica clienti e preferenze (foglio firme, email) |
 | `js/cerca.js` | ricerca in tutte le attività |
+| `js/gestione.js`, `js/todo.js` | elenco «Attività» da PC (tabella, Kanban, dettaglio) e ToDo |
+| `js/affianca.js` | due pannelli affiancati e split screen con la planimetria, da 1000 px |
 | `js/riepilogo.js` | riepilogo via email |
 | `js/file.js` | scheda File: documenti, stato, revisioni |
 | `js/novita.js` | Novità di ogni versione |

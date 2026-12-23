@@ -4,6 +4,9 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Nem
 
 ## [Non rilasciato]
 
+### Documentazione
+- Documenti allineati alla v70 (2026-12-23): README (OneDrive, scheda File, modelli, elenchi, file del codice), guida rapida, requisiti, architettura (`js/affianca.js`), checklist di rilascio (testi applicati ed elencati, D-13), indice. Nuove decisioni D-48 (documenti rifatti all'invio), D-49 (una cartella per attività), D-50 (modelli e configurazione da OneDrive). Nessuna modifica al codice.
+
 ## [nembo-v70] — 2026-12-18
 
 ### Corretto

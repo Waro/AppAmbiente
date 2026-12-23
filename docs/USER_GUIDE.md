@@ -1,6 +1,6 @@
 # Guida rapida
 
-La guida completa (38 pagine, con schermate) è il PDF `Nembo_Guida_utente.pdf`, fuori dal repository. Qui i passi essenziali.
+La guida completa (41 pagine, con schermate) è il PDF `Nembo_Guida_utente.pdf`, fuori dal repository. Qui i passi essenziali.
 
 ## Installazione
 
@@ -26,6 +26,9 @@ Su un secondo dispositivo collega prima OneDrive: se c'è già la tua configuraz
 | Riepilogo | tocca **Riepilogo** nel blocco blu dei contatori (Campioni, Osservazioni HSE): pannello di sola consultazione con avvisi e stato del caricamento su OneDrive, poi Genera file o Genera report |
 | Fogli firme | scheda Firme o ⋯ Opzioni → Prepara il foglio firme → passa il telefono → Chiudi |
 | Documenti | scheda **File**: in cima i documenti da consultare (Allega PDF, si aprono anche senza rete); sotto i file da generare: grigio da generare, verde generato, ambra da rigenerare |
+| Tenere la pianta di fianco (v67) | tablet in orizzontale o PC, attività con planimetrie: tasto con i due pannelli in alto a destra. In Programmazione affianca i ToDo, in Attività il dettaglio (v66) |
+| Ordinare un elenco (v67) | selettore **Data · Cliente · Commessa** sopra l'elenco |
+| Prendere un modello da OneDrive (v69) | Impostazioni → **Modelli** → **Prendi da OneDrive** → scegli quali |
 | Modelli e file vecchi (v68) | se cambi i testi dopo aver generato, il file diventa ambra e **Carica su OneDrive** lo rifà da solo; se invece hai caricato un modello nuovo, i report già fatti restano come sono e sotto il file c'è la nota «Fatto con il modello di prima»: li rifai tu con **Rigenera**. Se una foto del report non è su questo dispositivo, Nembo prova a riprenderla da OneDrive e, se non la trova, ferma la generazione e ti dice quale manca |
 | Consegnare | **Invia a OneDrive** al centro della barra; ⋯ Opzioni → Riepilogo via email |
 | Sopralluogo HSE | + → **Sopralluogo HSE** → Avanti → **Primo sopralluogo** (Esteso o Sintetico lo scegli in Anagrafica o nel Riepilogo, prima di generare il report), oppure Word, JSON o un report in Nembo (periodico) |
@@ -44,11 +47,20 @@ Su un secondo dispositivo collega prima OneDrive: se c'è già la tua configuraz
 
 L'icona in alto in Oggi è verde (aggiornata), arancione (da aggiornare o offline), rossa (non riuscita), grigia (OneDrive non collegato). Toccala per sincronizzare. Vince la modifica più recente; un conflitto crea una copia «· copia».
 
+Parte da sola all'apertura, al ritorno della rete, poco dopo ogni modifica, quando blocchi il telefono e ogni 3 minuti con Nembo aperto (v69). Anche l'attività aperta arriva sugli altri dispositivi. Se un'attività non si sincronizza, le altre vanno avanti e un avviso ne riporta il codice (v70).
+
+Su OneDrive ogni attività ha una sola cartella (v69): se aggiungi cliente o sito, all'invio la cartella cambia nome. Una foto sostituita o una pianta annotata di nuovo entra con `_rev1`, `_rev2`… accanto a quella di prima.
+
 ## Domande frequenti
 
 | Problema | Cosa fare |
 |---|---|
 | Non vedo sul PC le attività del telefono | stesso account su entrambi, «Sincronizza tra i dispositivi» attivo, poi tocca l'icona di sincronizzazione |
+| Un avviso dice «N attività non sincronizzate» | le altre sono a posto: Nembo riprova da solo al giro dopo. Se l'avviso torna, segnala il codice dell'attività |
+| Su OneDrive ci sono due cartelle della stessa attività | sono di prima della v69: controlla quale è completa ed elimina l'altra a mano, Nembo non cancella nulla |
+| Il telefono non legge un modello scelto da OneDrive | Impostazioni → Modelli → **Prendi da OneDrive** |
+| Nembo rifiuta il modello Excel della scheda campioni | manca il foglio MASSIVI o la riga «#»: usa il modello aziendale originale (v70) |
+| Sotto un file c'è «Fatto con il modello di prima» | il report è valido: **Rigenera** solo se lo vuoi con il modello nuovo |
 | L'app mostra una versione vecchia | chiudi e riapri: l'aggiornamento si attiva al secondo avvio (Impostazioni → Info app) |
 | Un campo non si modifica | ha il lucchetto: è importato, tocca il lucchetto per sbloccarlo |
 | Un allegato non viene accettato | solo foto, PDF e Word .docx; i .doc vanno salvati come .docx |

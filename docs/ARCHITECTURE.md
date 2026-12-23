@@ -80,6 +80,7 @@ Ogni file usa le funzioni dei file caricati prima; `globals.json` le elenca per 
 | 2 | `vendor/signature_pad.umd.min.js`, `msal-browser.min.js` | Firma a schermo, accesso Microsoft |
 | 3 | `pdfgen.js` | PDF con pdf-lib: scheda radon, schede campioni, fogli firme, schede aria |
 | 4 | `js/core.js` | Versione, controllo anti-iframe, tema, `DB` (IndexedDB), foto, `needLib`, componenti base, `TIPO_COL`, `PRINT`, `migraRecord` |
+| 4b | `js/affianca.js` | Due pannelli affiancati (`AffSplit`, `AffBtn`, v66) e split screen dell'attività con la planimetria (`PlanAff`, `PlanPane`, v67), da 1000 px |
 | 5 | `js/capture.js` | Scanner codici a barre, firma a schermo intero, fotocamera interna (Foto · Video), galleria, smistamento di foto e video |
 | 6 | `js/plan.js` | Planimetrie: visualizzatore PDF.js, strumenti di disegno, etichette, PDF annotato, import da JSON |
 | 7 | `js/office.js` | Excel (ExcelJS, JSZip sul modello) e Word (docx) |

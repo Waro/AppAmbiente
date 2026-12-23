@@ -23,9 +23,10 @@
 - [ ] Prova su un dispositivo Android reale per fotocamera, scanner e installazione.
 
 ## Testi e documenti
-- [ ] Testi nuovi o modificati approvati dal titolare.
-- [ ] Voce in `js/novita.js` approvata.
+- [ ] Testi nuovi o modificati applicati ed elencati nel messaggio finale (D-13).
+- [ ] Voce in `js/novita.js` scritta ed elencata con gli altri testi.
 - [ ] `docs/CHANGELOG.md` aggiornato e gli altri documenti indicati nella tabella «Documentazione da tenere allineata» di [`CLAUDE.md`](../CLAUDE.md).
+- [ ] Versione in `docs/README.md` aggiornata.
 - [ ] Rilievo aggiornato se è cambiato un componente.
 - [ ] Guida utente, presentazione, handoff e pacchetto Copilot se ci sono funzioni visibili.
 

@@ -1,6 +1,6 @@
 # Documentazione di Nembo
 
-Aggiornata alla versione **nembo-v51**. Nessun dato reale: nomi, indirizzi e codici negli esempi sono inventati.
+Aggiornata alla versione **nembo-v70** (18/12/2026). Nessun dato reale: nomi, indirizzi e codici negli esempi sono inventati.
 
 | Documento | Cosa contiene |
 |---|---|

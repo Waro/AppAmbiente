@@ -19,7 +19,8 @@ Trasformare il sopralluogo in documento: raccogliere sul campo dati, foto, plani
 3. **Sopralluogo**: apertura dell'attività, compilazione per schede, foto, planimetrie annotate, fogli firme.
 4. **Documenti**: scheda File, generazione e rigenerazione con revisioni.
 5. **Consegna**: invio a OneDrive in cartelle leggibili, riepilogo via email, email al cliente.
-6. **Continuità**: sincronizzazione tra dispositivi, backup firmati, configurazione su OneDrive.
+6. **Continuità**: sincronizzazione tra dispositivi, backup firmati, configurazione e modelli su OneDrive.
+7. **Gestione da PC** (v63): tabella e Kanban delle attività, ToDo, Programmazione in tabella, due pannelli affiancati (v66).
 
 ## Requisiti funzionali
 
@@ -30,8 +31,10 @@ Trasformare il sopralluogo in documento: raccogliere sul campo dati, foto, plani
 | Sopralluogo RA | manufatti da anno precedente, JSON, campioni MCA o a mano; stati DM 06/09/1994; incarico; monitoraggio aria facoltativo |
 | Monitoraggio aria | punti S e M, metodiche SEM, MOCF, FAV, scheda di prelievo e riepilogo esiti |
 | Campagne radon | tre momenti con firme, dosimetri per piano letti con la fotocamera, esiti, scheda PDF |
-| HSE | report Esteso e Sintetico dal modello Word aziendale, ripresa dall'anno precedente; Verbale HSE a note |
+| HSE | osservazioni con i tag dei capitoli, report Esteso o Sintetico scelto alla generazione, dal modello Word aziendale; periodico dall'anno precedente; Verbale HSE a osservazioni |
 | Comuni | planimetrie annotate, foto, appunti dettati, tag, Cerca, Clienti, fogli firme, Concludi l'attività, selezione multipla |
+| Gestione | stato di avanzamento, Kanban, ToDo con predefiniti per tipo e stato, elenchi ordinabili per data, cliente o commessa |
+| OneDrive | una cartella per attività uguale su tutti i dispositivi; file sostituiti conservati come `_revN`; avanzamento visibile; un errore su un'attività non ferma le altre |
 | Dati | offline completo; sincronizzazione; backup firmati; dati importati protetti; nessuna perdita senza conferma |
 | Sicurezza | nessun dato reale nel codice; controlli su tutto ciò che entra; permessi minimi |
 | Interfaccia | Rilievo, quattro temi, telefono, tablet e PC, contrasto 4,5:1, bersagli 44 px |
@@ -55,7 +58,7 @@ Ogni criterio ha la sua prova: si esegue prima di ogni rilascio, insieme alla [c
 | Nessun errore in console nelle prove di regressione | Raccolta di `pageerror` e `console.error` in tutte le prove | automatica |
 | Quattro temi leggibili | Schermate nei quattro temi su telefono, tablet e PC; contrasto 4,5:1 | automatica (schermate) e a vista |
 | Nessun dato reale nel repository | Ricerca di nomi, domini, indirizzi e ID in codice, commenti, esempi e messaggi di commit | automatica (`grep`) |
-| I testi dell'interfaccia sono approvati dal titolare | Elenco dei testi nuovi a ogni versione, applicati dopo l'approvazione (D-13) | manuale |
+| I testi dell'interfaccia sono visti dal titolare | Testi nuovi applicati ed elencati a ogni versione: il titolare indica cosa cambiare (D-13) | manuale |
 | I nomi globali esistono tutti | `tools/aggiorna-globals.py` e ESLint `no-undef` senza errori | automatica |
 | Fotocamera, scanner e installazione funzionano | Prova su un dispositivo Android reale | manuale |
 

@@ -124,3 +124,23 @@ Una voce per decisione. Le date mancanti sono segnate: la decisione è precedent
 - **App nativa:** sul PC non serve; sul telefono porterebbe notifiche dei ToDo all'ora giusta e file più al sicuro, ma l'accesso Microsoft nativo richiede un URI di reindirizzamento in Entra ID: da chiedere nella call con l'IT. Fino ad allora i promemoria dei ToDo sono dentro l'app (Oggi, contatori), non notifiche di sistema.
 - **Conseguenze:** nessuna migrazione dei record esistenti; quando arriverà SharePoint, le colonne Stato e Tipo e l'elenco DaFare si creano come nel § 8 bis.
 
+## D-48 — Documenti già generati: cosa si rifà all'invio e cosa no
+- **Data:** 2026-12-03 (v68).
+- **Contesto:** dopo l'invio, su OneDrive restavano documenti con dati superati; un modello Word nuovo avrebbe riaperto tutti i report già consegnati.
+- **Decisione:** «Carica su OneDrive» rifà i documenti già generati i cui dati sono cambiati e sostituisce lo stesso file, senza una revisione nuova; i documenti mai generati non si creano. Un modello nuovo non rende i file da rigenerare: sotto il file compare «Fatto con il modello di prima» e si decide con «Rigenera». Precisa la regola della v58b («l'invio carica solo ciò che c'è»).
+- **Alternative scartate:** una revisione nuova a ogni invio (troppi file); modello dentro l'impronta dei dati (riapre tutte le attività).
+- **Conseguenze:** ogni revisione registra l'impronta del modello (`tpl`); i file generati prima della v68 non la hanno.
+
+## D-49 — Una sola cartella OneDrive per attività, con rinomina e revisioni dei file
+- **Data:** 2026-12-17 (v69).
+- **Contesto:** ogni dispositivo sceglieva da sé il nome della cartella: aggiungendo cliente o sito nasceva una seconda cartella. Le planimetrie annotate si sostituivano a ogni invio.
+- **Decisione:** il nome della cartella è condiviso in `_nembo/cartelle.json`; se cambiano codice, cliente o sito la cartella si rinomina, solo con «Invia a OneDrive» o dalla scheda File (v70). Foto, allegati, video e planimetrie con lo stesso nome ma contenuto diverso prendono `_rev1`, `_rev2`…; le foto nuove si aggiungono e basta. I documenti della scheda File seguono D-48.
+- **Alternative scartate:** cartella nuova in caso di conflitto; sostituzione dei file; eliminazione automatica delle cartelle doppie (contraria a D-06).
+- **Conseguenze:** le cartelle doppie create prima della v69 si eliminano a mano; una copia da conflitto usa la cartella dell'originale, con `dati_copia.json`.
+
+## D-50 — Modelli e configurazione tra i propri dispositivi: Nembo propone, l'utente sceglie
+- **Data:** 2026-12-03 (v68), estesa il 2026-12-17 (v69).
+- **Contesto:** un modello caricato su un dispositivo non arrivava sugli altri; su alcuni telefoni il selettore di Android non legge i file di OneDrive.
+- **Decisione:** se su OneDrive c'è una configurazione più recente con modelli diversi, Nembo chiede cosa prendere (modelli, nome del tecnico, firma, preferenze) e poi la conferma. Nel ripristino si sceglie anche la copia; «Prendi da OneDrive» prende i singoli modelli.
+- **Alternative scartate:** aggiornamento automatico senza chiedere (un modello sbagliato si propagherebbe a tutti i dispositivi).
+- **Conseguenze:** la configurazione su OneDrive porta anche le impronte dei modelli (`tplSig`).
