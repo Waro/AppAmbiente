@@ -3,6 +3,10 @@
    Testi generici, senza dati reali: il file è pubblico. */
 
 const NOVITA = [
+  { v: 72, data: '2027-01-01', tipo: 'minore', titolo: 'Una pagina di presentazione per chi apre Nembo da PC',
+    voci: [
+      'Chi apre l’indirizzo di Nembo da un computer per la prima volta trova una pagina che spiega come funziona, con il tasto per accedere.',
+      'Per te non cambia nulla: dove usi già Nembo si apre subito l’app, come prima. Su telefono e tablet la pagina non compare.' ] },
   { v: 71, data: '2026-12-23', tipo: 'minore', titolo: 'Sincronizzazione senza perdite',
     voci: [
       'Se telefono e PC sincronizzano la stessa attività nello stesso momento, nessuna delle due modifiche si perde: resta la più recente e l’altra diventa una copia.',

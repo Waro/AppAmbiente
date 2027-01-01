@@ -145,3 +145,10 @@ Una voce per decisione. Le date mancanti sono segnate: la decisione è precedent
 - **Decisione:** se su OneDrive c'è una configurazione più recente con modelli diversi, Nembo chiede cosa prendere (modelli, nome del tecnico, firma, preferenze) e poi la conferma. Nel ripristino si sceglie anche la copia; «Prendi da OneDrive» prende i singoli modelli.
 - **Alternative scartate:** aggiornamento automatico senza chiedere (un modello sbagliato si propagherebbe a tutti i dispositivi).
 - **Conseguenze:** la configurazione su OneDrive porta anche le impronte dei modelli (`tplSig`).
+
+## D-51 — Landing solo da computer, nella stessa repo
+- **Data:** 2027-01-01 (v72).
+- **Contesto:** serviva una pagina di presentazione di Nembo. L'accesso Microsoft torna sull'indirizzo dell'app e l'URI di reindirizzamento registrato non si può cambiare; sul campo Nembo si apre da telefono e tablet, dove una pagina in più sarebbe un ostacolo.
+- **Decisione:** l'app resta nella radice e la landing è in `landing/`. `js/porta.js` porta alla landing solo chi arriva da computer e su quel computer non è mai entrato; in caso di dubbio (niente memoria locale, browser senza `indexedDB.databases`, offline) si apre l'app. La landing non entra nella cache del service worker.
+- **Alternative scartate:** landing nella radice e app in una sottocartella (rompe l'accesso a OneDrive, le installazioni e i dati salvati); landing mostrata a ogni avvio da PC (un passaggio in più ogni giorno per chi lavora); scelta in base alla sola larghezza dello schermo (i tablet in orizzontale superano i 1000 px).
+- **Conseguenze:** una modifica alla landing non richiede una nuova `VERSION`; una modifica a `js/porta.js` sì.

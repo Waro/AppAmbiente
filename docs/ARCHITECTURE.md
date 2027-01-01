@@ -45,6 +45,7 @@ flowchart LR
 | `styles.css` | token di Rilievo (inizio file) e stili dei componenti |
 | `pdfgen.js` | compilazione dei PDF con pdf-lib |
 | `js/` | codice dell'app, script globali (§ 4) |
+| `landing/` | pagina di presentazione, solo da computer (v72): `index.html`, `motore.js` (linee, passaggi, gesti), `schermate.js` (contenuto), `tracciati.js` (nuvole, curve di livello, pianta), `rilievo.css` (token), `img/`; fuori dalla cache del service worker |
 | `vendor/` | librerie incluse: Preact, hooks, htm, MSAL, signature_pad, pdf-lib, PDF.js 4.10, JSZip, ExcelJS, docx |
 | `fonts/` | IBM Plex Sans e Mono (woff2) |
 | `icons/`, `splash/` | icone e schermate di avvio |
@@ -137,6 +138,7 @@ sequenceDiagram
   A-->>B: Oggi
 ```
 
+- Prima di tutto `js/porta.js` decide tra app e landing (v72, D-51); non dichiara nomi globali.
 - Prima del disegno `core.js` applica stile e aspetto (`nembo_style`, `nembo_mode`) e blocca l'apertura dentro un iframe.
 - Il service worker risponde dalla cache; un aggiornamento arriva al secondo avvio (nuova `VERSION` in `sw.js`).
 

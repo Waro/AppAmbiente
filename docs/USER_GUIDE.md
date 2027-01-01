@@ -4,7 +4,7 @@ La guida completa (41 pagine, con schermate) è il PDF `Nembo_Guida_utente.pdf`,
 
 ## Installazione
 
-1. Apri l'indirizzo dell'app con **Chrome** su Android o PC.
+1. Apri l'indirizzo dell'app con **Chrome** su Android o PC. Da PC, la prima volta, trovi la pagina di presentazione: tocca **Accedi** (v72).
 2. Menu ⋮ → **Installa app** (oppure il tasto «Installa app» in Oggi). Da installata funziona offline.
 3. Impostazioni → **File di configurazione** → **Carica .json** con il file ricevuto.
 4. Tocca il tuo nome in Impostazioni e salva la **firma** (a schermo o da immagine).

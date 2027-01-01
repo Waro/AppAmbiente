@@ -159,3 +159,12 @@ Le uscite non chiedono nulla ai componenti: `iniziaUscite()` in `js/core.js` las
 | `errore` | 3 × 60 ms | codice non valido; dato mancante (`segnala`) |
 
 Si spegne in Impostazioni → Aspetto e avvio (interruttore «Vibrazione», `nembo_vibra` = `off`, solo su questo dispositivo). Su iPhone il browser non vibra: per questo la vibrazione non è mai l'unico segnale.
+
+## 10. Landing (v72)
+
+La landing usa i token dell'aspetto Scuro di Essenziale (`landing/rilievo.css`, copia dei token di `styles.css`: se cambiano, va aggiornata) e IBM Plex. Vale solo per `landing/`, mai per l'app:
+
+- fondo notte `#030d24` con le nuvole della schermata di avvio, uguale in tutte le schermate;
+- titoli oltre la scala dell'app (`--fs-hero`, `--fs-sez`, `--fs-lead`), con dimensioni fluide;
+- passaggi tra le schermate di 1250 ms: sono il racconto della pagina, non un'attesa per lavorare. Si possono invertire a metà, accelerano se si continua a scorrere e con «Riduci movimento» diventano cambi immediati;
+- schermate finte con dati inventati; il foglio della scheda campioni è bianco come la carta.

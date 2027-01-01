@@ -25,6 +25,7 @@
 "_tplSig": "readonly",
 "_vDest": "readonly",
 "_virtuali": "readonly",
+"ACCEDI": "readonly",
 "ACCEPT_DOCX": "readonly",
 "ACCEPT_PDF": "readonly",
 "ACCEPT_XLSX": "readonly",

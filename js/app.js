@@ -63,6 +63,11 @@ function Boundary({ children }) {
   </div>`;
 }
 
+/* «Accedi con Microsoft» della landing (v72) apre l'app con ?accedi=1. Con la configurazione caricata parte l'accesso;
+   senza, si apre la pagina dove caricarla: applicazione e tenant sono nel file, mai nel codice. */
+const ACCEDI = new URLSearchParams(location.search).has('accedi');
+if (ACCEDI) history.replaceState(history.state, '', location.pathname + location.hash);
+
 /* Sopra questa larghezza CSS, elenco e scheda sono affiancati (tablet in orizzontale, PC).
    Sotto, restano due schermate separate come su telefono e tablet in verticale. */
 const WIDE_MQ = '(min-width: 1000px)';
@@ -194,8 +199,8 @@ function App() {
   };
   useEffect(() => {
     reload().then(async rs => { setReady(true); const haDati = rs.some(r => r.type !== 'cli' && r.type !== 'todo');
-      if (await benvenutoDaMostrare(haDati, await DB.get('settings')).catch(() => false)) setBenvenuto(true);
-      novitaDaMostrare(haDati).then(l => l && setNovita(l)).catch(e => console.warn('novità', e)); radonReminders(rs).then(n => n && DB.all().then(setRecords)); Sync.start(); });
+      const nuovo = await benvenutoDaMostrare(haDati, await DB.get('settings')).catch(() => false); if (nuovo) setBenvenuto(true);
+      novitaDaMostrare(haDati).then(l => l && setNovita(l)).catch(e => console.warn('novità', e)); radonReminders(rs).then(n => n && DB.all().then(setRecords)); Sync.start(); if (ACCEDI) accediDaLanding(nuovo); });
     const offRec = Sync.onRecords(() => DB.all().then(setRecords));
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     const bip = e => { e.preventDefault(); setInstallEvt(e); };
@@ -224,6 +229,13 @@ function App() {
     return () => { alive = false; };
   }, [ready, odAcc]);
   const go = next => { const prev = route; setRoute({ ...next, from: ROUTE_TITLE[prev.v] }); Back.push(() => setRoute(prev)); };
+  const accediDaLanding = async nuovo => {
+    await OD.init(_settings).catch(() => null);
+    if (OD.account) return;
+    if (OD.configured(_settings)) return OD.login().catch(e => toast(e.message));
+    go({ v: 'settings', p: 'config' }); // sotto il benvenuto, se è il primo avvio
+    if (!nuovo) toast('Carica il file di configurazione: serve per accedere con Microsoft');
+  };
   const goBack = () => history.back();
   // tab bar: dalla Home si entra in un'area (Indietro torna a Oggi); tra un'area e l'altra si sostituisce la schermata
   const tab = v => {

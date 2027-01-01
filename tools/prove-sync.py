@@ -50,6 +50,7 @@ class Dev:
         s.cx=br.new_context(locale='it-IT',service_workers='block',viewport={'width':1280,'height':900});
         s.cx.route('**/vendor/msal-browser.min.js',lambda r:r.fulfill(content_type='text/javascript',body=MSAL))
         s.cx.route(re.compile(r'https://.*(graph\.microsoft|sharepoint)\.com/.*'),handler(s))
+        s.cx.add_init_script("localStorage.setItem('nembo_entrato','1')") # altrimenti da PC si apre la landing (v72)
         if skew: s.cx.add_init_script('const _n=Date.now;Date.now=()=>_n()+%d'%skew)
         s.p=s.cx.new_page();s.p.on('pageerror',lambda e:s.err.append(str(e)));s.p.goto(URL);attendi(s.p,'typeof Sync!=="undefined"&&typeof newDda!=="undefined"')
         s.js("async()=>{const s={...DEFAULT_SETTINGS,tecnicoNome:'Prova',msClientId:'00000000-0000-0000-0000-000000000001',msTenantId:'00000000-0000-0000-0000-000000000002',cfgOd:false};await DB.set('settings',s);await DB.set('benvenuto_visto',1);await DB.set('novita_vista',APP_VERSION)}")

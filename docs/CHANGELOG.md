@@ -4,6 +4,14 @@ Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/). Nem
 
 ## [Non rilasciato]
 
+## [nembo-v72] — 2027-01-01
+
+### Aggiunto
+- **Landing da computer** (`landing/`): pagina di presentazione a scena unica. Le stesse 170 linee compongono curve di livello, planimetria, tablet, telefono, Kanban, scheda campioni e accesso; un gesto = un passaggio. File propri, nessuna libreria, nessuna CDN, CSP con `connect-src 'self'`. Non è in `FILES`: telefoni e tablet non la scaricano.
+- **Porta d'ingresso** (`js/porta.js`, primo script di `index.html` e di `landing/index.html`): dall'indirizzo di Nembo si va alla landing solo da computer, nel browser, con la rete, con la finestra di almeno 1000 px e se su quel computer non si è mai entrati in Nembo (`nembo_entrato`, oppure archivio `nembo` già presente). App installata, telefoni, tablet (anche con «Sito desktop») e ritorno dall'accesso Microsoft (`#code=…`) vanno all'app.
+- **«Accedi con Microsoft» della landing** (`?accedi=1`, `accediDaLanding` in `js/app.js`): con la configurazione caricata parte l'accesso; senza, si apre Impostazioni → File di configurazione.
+- Modulo «Chiedi informazioni» già pronto nella landing ma nascosto finché `CONFIG.modulo` (`landing/schermate.js`) è vuoto: manca il servizio che riceve le richieste.
+
 ## [nembo-v71] — 2026-12-23
 
 ### Corretto

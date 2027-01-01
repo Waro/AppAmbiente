@@ -14,7 +14,7 @@ Nembo è una PWA offline-first per il lavoro sul campo (DDA, mappature MCA/FAV, 
 |---|---|
 | Avvio in locale | `python3 -m http.server 8080` dalla radice → `http://localhost:8080/index.html` |
 | Build | nessuna: Preact + htm da `vendor/`, script globali caricati in ordine da `index.html` |
-| Prove | Playwright con Chromium (`chromium.launch(args=['--lang=it-IT'])`, `locale='it-IT'`, `service_workers='block'` per l'interfaccia); dati di prova creati con le funzioni dell'app (`newDda`, `newRa`, `DB.put`…), solo inventati |
+| Prove | Playwright con Chromium (`chromium.launch(args=['--lang=it-IT'])`, `locale='it-IT'`, `service_workers='block'` per l'interfaccia); da PC impostare prima `localStorage.nembo_entrato = '1'`, altrimenti si apre la landing (v72); dati di prova creati con le funzioni dell'app (`newDda`, `newRa`, `DB.put`…), solo inventati |
 | Prove della sincronizzazione | `python3 tools/prove-sync.py` (OneDrive simulato, due dispositivi; con `noif` senza `If-Match`) |
 | Lint | `python3 tools/aggiorna-globals.py` (rigenera `globals.json`) poi `npx eslint@8.57.0 pdfgen.js sw.js js` (`.eslintrc.cjs`, regola `no-undef`): nessun errore prima di ogni rilascio |
 | Pubblicazione | merge del ramo della versione in `main` |
